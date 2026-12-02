@@ -1,93 +1,1024 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>08 · Crittografia asimmetrica · Come spedire un segreto a chi non hai mai incontrato? — Federico Lelli</title><meta name="description" content="Come spedire un segreto a chi non hai mai incontrato? Un caso guidato, matematica graduale, attività e approfondimenti facoltativi."><meta name="school-kind" content="lesson"><link rel="stylesheet" href="../../reader.css"><link rel="stylesheet" href="crittografia.css"><!-- SCHOOL:HEAD:START --><link rel="canonical" href="https://federicolelli.com/teaching/materials/crittografia/08-asimmetrica-rsa.html"><meta property="og:title" content="08 · Crittografia asimmetrica · Come spedire un segreto a chi non hai mai incontrato? — Federico Lelli"><meta property="og:type" content="article"><meta property="og:url" content="https://federicolelli.com/teaching/materials/crittografia/08-asimmetrica-rsa.html"><meta property="og:description" content="08 · Crittografia asimmetrica · Come spedire un segreto a chi non hai mai incontrato?. Crittografia: materiale didattico nella raccolta School curata da Federico Lelli."><link rel="stylesheet" href="../../lesson-page.css"><script>if(self!==top)document.documentElement.classList.add('school-embedded');</script><!-- SCHOOL:HEAD:END --></head><body class="lesson-page"><!-- SCHOOL:TOP:START --><div class="lesson-page-chrome lesson-page-top" data-school-current="crittografia-08-asimmetrica-rsa"><div class="lesson-identity"><a href="../../../index.html">Federico Lelli <span>/ School</span></a><a href="../../index.html?course=crittografia" data-school-catalog="crittografia">Crittografia</a></div><nav class="lesson-pagination" aria-label="Navigazione nel percorso"><a class="lesson-neighbor" data-school-link="crittografia-07-hash-mac-password" rel="prev" href="07-hash-mac-password.html"><small>← Precedente</small><span>07 · Password, salt e Argon2id</span></a><a class="lesson-catalog" href="../../index.html?course=crittografia" data-school-catalog="crittografia">Tutte le lezioni<span>12 / 24</span></a><a class="lesson-neighbor" data-school-link="crittografia-09-diffie-hellman-tls" rel="next" href="09-diffie-hellman-tls.html"><small>Successiva →</small><span>09 · TLS e accordo di chiave · Come nasce una connessione protetta al sito?</span></a></nav></div><!-- SCHOOL:TOP:END --><main class="reading crypto-reading"><p class="eyebrow">LEZIONE 08 · PERCORSO ESSENZIALE</p><h1>Crittografia asimmetrica · Come spedire un segreto a chi non hai mai incontrato?</h1><p class="lead">Bruno vuole ricevere un documento da Alice, ma non hanno ancora una chiave condivisa. Inviare la chiave insieme al documento sulla stessa rete osservabile non risolve nulla.</p><section><h2>Il meccanismo, passo per passo</h2><p>Bruno genera una coppia di chiavi: rende disponibile la pubblica e custodisce la privata. Con uno schema di cifratura adatto, Alice può proteggere dati usando la pubblica di Bruno; soltanto la privata corrispondente permette di recuperarli. «Pubblica» significa distribuibile, non automaticamente autentica: se Eva sostituisce la chiave, Alice può cifrare per Eva senza accorgersene.</p></section><section><h2>Caso concreto · due dispositivi si incontrano per la prima volta</h2><p>Alice vuole inviare una foto a Bruno. Ognuno crea una coppia di chiavi e scambia soltanto la parte pubblica. Alice combina la propria privata con la pubblica di Bruno; Bruno combina la propria privata con la pubblica di Alice. Un accordo di chiave ben costruito permette di ottenere lo stesso segreto senza trasmetterlo.</p><ol class="flow"><li>Private: rimangono sui rispettivi dispositivi.</li><li>Pubbliche: attraversano la rete.</li><li>Accordo: ciascuno ricava localmente il segreto comune.</li><li>Derivazione: il segreto diventa chiavi adatte al loro impiego.</li><li>Foto: viaggia con cifratura simmetrica autenticata.</li></ol><p>La funzione di derivazione prepara chiavi per scopi distinti, anziché riutilizzare direttamente lo stesso risultato ovunque. Chi osserva le pubbliche non dispone, per questo, del segreto. Ma se le sostituisce e nessuno controlla l’identità, può negoziare separatamente con Alice e Bruno: la prossima lezione mostrerà perché la connessione deve anche autenticarsi.</p></section>
-<section><h2>I nomi moderni, dopo aver capito i ruoli</h2><p><strong>X25519</strong> è una funzione usata per accordi di chiave su curve ellittiche. Non è un programma che cifra direttamente la foto. <strong>HKDF</strong> è una funzione di derivazione basata su hash e controlli con chiave: prepara chiavi dal segreto ottenuto. <strong>AES-GCM</strong> o <strong>ChaCha20-Poly1305</strong> possono poi proteggere il contenuto. Hai già incontrato l’ultimo pezzo nella lezione simmetrica.</p><p>Per spedire a un destinatario che ha già pubblicato una chiave si usano anche costruzioni ibride standardizzate. <strong>HPKE</strong>, Hybrid Public Key Encryption, combina incapsulamento di un segreto, derivazione e cifratura autenticata. Non è sufficiente incollare tre algoritmi: formato, contesto e modalità di autenticazione fanno parte dello schema.</p><p>La stessa famiglia a chiave pubblica comprende anche le <strong>firme</strong>, con schemi come Ed25519 o ECDSA, che servono a verificare l’autorizzazione di un contenuto, non a nasconderlo. X25519 ed Ed25519 hanno nomi simili ma compiti diversi. La lezione 10 seguirà un aggiornamento firmato.</p></section>
-<section>
-<h2>RSA · il lucchetto che tutti possono chiudere</h2>
-<p>Bruno riceve documenti da molti collaboratori. Con una soluzione simmetrica dovrebbe prima trovare un modo sicuro per consegnare a ciascuno il segreto appropriato. Immagina che Bruno possa invece distribuire copie di un lucchetto aperto e tenere con sé la chiave. Alice chiude una scatola con quel lucchetto e gliela spedisce. Bruno la apre con la chiave che ha custodito.</p>
-<p>In RSA il lucchetto rappresenta la <strong>chiave pubblica</strong> di Bruno, con cui Alice può cifrare. La chiave che lo apre rappresenta la <strong>privata</strong>, con cui Bruno può decifrare. Alice deve procurarsi il lucchetto autentico di Bruno. Chiunque possa procurarselo può chiudere una scatola per lui, quindi il lucchetto da solo non identifica il mittente.</p>
-<h3>La stessa idea con i colori</h3>
-<p>Immagina una macchina con regole inventate. Può mescolare due colori e, usando il colore privato giusto, annullare il contributo di quello pubblico. In questo modello il ciano e il rosso formano una coppia che si annulla.</p>
-<ol class="flow">
-<li>Bruno custodisce il <strong>rosso</strong> e pubblica il <strong>ciano</strong> che la macchina ha abbinato al suo segreto.</li>
-<li>Alice vuole inviare il <strong>giallo</strong>. Lo mescola con il ciano pubblico e spedisce solo la miscela.</li>
-<li>Bruno usa il rosso privato nella macchina. L’effetto del ciano viene annullato e resta il giallo.</li>
-</ol>
-<p>Nell’analogia chi intercetta la miscela e conosce il ciano dovrebbe comunque avere difficoltà a recuperare il giallo. Questa difficoltà fa parte delle regole inventate. Con colori reali un complemento può essere facile da individuare, e aggiungere rosso a una miscela non restituisce in generale il giallo. RSA realizza l’idea con operazioni sui numeri.</p>
-<h3>Come diventa una cifratura per un documento</h3>
-<p>Per un file grande, Alice genera una chiave simmetrica casuale e cifra il documento con AES-GCM. Poi protegge quella piccola chiave con RSA-OAEP usando la pubblica di Bruno. Bruno recupera la chiave simmetrica con la propria privata e la usa per verificare e aprire il documento. Nell’<a href="#idea-rsa">approfondimento matematico</a> puoi seguire la costruzione delle due chiavi con i numeri dell’esempio.</p>
-</section><section><h2>Prova e spiega · 15 minuti</h2><p>Apri il <a href="laboratorio.html#accordo">laboratorio dell’accordo di chiave</a>. Crea Alice e Bruno, prepara un messaggio da Alice e aprilo da Bruno. Poi tenta l’apertura con un’altra privata. Annota che cosa è stato scambiato e che cosa è rimasto segreto.</p><details><summary>Confronta il tuo ragionamento</summary><p>Le pubbliche si possono scambiare; le private rimangono ai rispettivi partecipanti. Bruno deriva una chiave compatibile e apre il pacchetto, l’altra privata no. Il laboratorio colloca entrambi nella stessa pagina per mostrare i passaggi: non autentica un interlocutore su Internet.</p></details></section><details class="crypto-deep"><summary>Approfondimenti facoltativi · dettagli, calcoli e casi documentati</summary><p>Puoi saltare questa parte al primo passaggio. Riprendila per capire i meccanismi interni o svolgere i calcoli; non serve memorizzarla per continuare il corso.</p>
-
-
-
-
-<h2 id="problema">Il problema lasciato aperto da AES</h2>
-<p>La lezione 6 ci ha mostrato come cifrare e recuperare un contenuto con una chiave. Alice e Bruno, però, devono possedere entrambi quella chiave. Se Alice la invia in chiaro sulla stessa rete che vuole proteggere, chi ascolta può copiarla e leggere anche il messaggio.</p>
-<p>La lezione 7 ha introdotto un altro compito: calcolare un’impronta e verificare dati. Un hash non consegna una chiave segreta a Bruno. Qui affrontiamo proprio la distribuzione del segreto: vogliamo consentire ad Alice di inviare dati protetti senza darle prima la chiave privata di Bruno.</p>
-<h2 id="due-chiavi">Che cosa fanno le due chiavi</h2>
-<p>Bruno fa generare al programma una <strong>coppia di chiavi</strong>. La pubblica può essere distribuita; la privata viene custodita da Bruno. Sono costruite insieme e collegate matematicamente. Non sono due password scelte liberamente.</p>
-<p>Alice usa la <strong>pubblica di Bruno</strong> per cifrare secondo lo schema RSA previsto. Bruno usa la <strong>propria privata</strong> per decifrare. Alice non deve conoscere la privata e chi riceve soltanto la pubblica non ottiene per questo la capacità di decifrare. È questa differenza di ruoli che chiamiamo crittografia <strong>asimmetrica</strong>.</p>
-<pre><code>Alice: dati + pubblica di Bruno → cifrato
-                         ↓ rete
-Bruno: cifrato + privata di Bruno → dati originali</code></pre>
-<p>La pubblica non deve rimanere segreta: il sistema è progettato perché la conoscenza della pubblica non renda praticabile ricavare la privata, con parametri adeguati. Come per AES, la sicurezza non dipende dal nascondere il funzionamento dell’algoritmo.</p>
-<h3>Pubblica non significa «password da condividere»</h3><p>Con AES, chi conosce il segreto può sia cifrare sia decifrare. Nel caso asimmetrico la pubblica rende disponibile soltanto l’operazione prevista: per RSA può permettere di cifrare per il destinatario, senza consegnare il modo di decifrare. La privata rimane sul dispositivo o nel sistema che la custodisce. Non viene allegata al messaggio e non attraversa la rete per consentire ad Alice di scrivere a Bruno.</p><p>Le chiavi sono dati numerici che il programma genera con regole precise. Una rappresentazione in esadecimale o un file di chiave sono modi di conservarle e trasmetterle. La pubblica deriva dai parametri privati; con parametri adeguati, ricostruire la privata dalla pubblica non è praticabile con gli attacchi classici noti. Non è sufficiente scegliere due numeri qualsiasi e chiamarli «pubblico» e «privato».</p><p>In questa lezione seguiamo l’uso di RSA per la riservatezza: la pubblica del destinatario permette di cifrare, la sua privata permette di decifrare. L’uso delle chiavi per firmare sarà trattato nella lezione 10.</p>
-<h2 id="idea-rsa">Come si costruisce il lucchetto matematico</h2>
-<p>All’inizio degli anni Settanta James Ellis formulò al GCHQ l’idea di una cifratura con chiave pubblicabile. Clifford Cocks trovò una costruzione matematica nel 1973, in un lavoro rimasto segreto per anni. Rivest, Shamir e Adleman arrivarono indipendentemente a RSA negli anni successivi. Il loro rapporto del 1977 precede l’articolo del 1978.</p>
-<p class="source-note">Fonti storiche: <a href="https://www.nsa.gov/History/Cryptologic-History/Historical-Figures/Historical-Figures-View/Article/3006218/clifford-cocks-james-ellis-and-malcolm-williamson/">profilo di Ellis, Cocks e Williamson</a> e <a href="https://dspace.mit.edu/entities/publication/a2e09fea-6f05-48a5-9ce9-5073dfcde567">rapporto originale del MIT</a>.</p>
-<h3>Una trasformazione con una scorciatoia privata</h3>
-<p>RSA cifra elevando il messaggio numerico a una potenza e prendendo il resto della divisione per il modulo <code>n</code>. Alice può fare questo calcolo con i valori pubblici <code>e</code> e <code>n</code>. Per fare il percorso inverso in modo efficiente, Bruno usa un esponente privato <code>d</code>. Questo è il senso di <em>funzione a senso unico con botola</em>: l’informazione privata offre una scorciatoia che chi osserva il cifrato non possiede.</p>
-<p>Moltiplicare <code>19 × 31</code> per ottenere <code>589</code> è facile. Se parti solo da 589, devi risalire ai due fattori. Per numeri piccoli riesci anche a mano. Con primi grandi, generati correttamente, trovare i fattori del prodotto è molto più oneroso con i metodi classici noti. Chi riesce a fattorizzare il modulo può ricostruire l’esponente privato. Questo basta a spiegare perché Bruno protegge i fattori.</p>
-<h3>Che cosa conta la funzione di Eulero?</h3>
-<p><code>φ(n)</code> conta gli interi tra 1 e <code>n</code> il cui unico divisore comune con <code>n</code> è 1. Per 8 contiamo 1, 3, 5 e 7, quindi <code>φ(8) = 4</code>. Se <code>p</code> è primo, tutti gli interi da 1 a <code>p−1</code> soddisfano la condizione. Per due primi distinti <code>p</code> e <code>q</code>, la formula è <code>φ(pq) = (p−1)(q−1)</code>. Ad esempio, da <code>77 = 7 × 11</code> otteniamo <code>φ(77) = 6 × 10 = 60</code>.</p>
-<h3>Bruno crea le chiavi e Alice gli invia il numero 42</h3>
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>08 · Crittografia asimmetrica · Come spedire un segreto a chi non hai mai incontrato? — Federico Lelli</title><meta name="description" content="Come spedire un segreto a chi non hai mai incontrato? Un caso guidato, matematica graduale, attività e approfondimenti facoltativi."><meta name="school-kind" content="lesson"><link rel="stylesheet" href="../../reader.css"><link rel="stylesheet" href="crittografia.css"><!-- SCHOOL:HEAD:START --><link rel="canonical" href="https://federicolelli.com/teaching/materials/crittografia/08-asimmetrica-rsa.html"><meta property="og:title" content="08 · Crittografia asimmetrica · Come spedire un segreto a chi non hai mai incontrato? — Federico Lelli"><meta property="og:type" content="article"><meta property="og:url" content="https://federicolelli.com/teaching/materials/crittografia/08-asimmetrica-rsa.html"><meta property="og:description" content="08 · Crittografia asimmetrica · Come spedire un segreto a chi non hai mai incontrato?. Crittografia: materiale didattico nella raccolta School curata da Federico Lelli."><link rel="stylesheet" href="../../lesson-page.css"><script>if(self!==top)document.documentElement.classList.add('school-embedded');</script><!-- SCHOOL:HEAD:END --></head><body class="lesson-page"><!-- SCHOOL:TOP:START --><div class="lesson-page-chrome lesson-page-top" data-school-current="crittografia-08-asimmetrica-rsa"><div class="lesson-identity"><a href="../../../index.html">Federico Lelli <span>/ School</span></a><a href="../../index.html?course=crittografia" data-school-catalog="crittografia">Crittografia</a></div><nav class="lesson-pagination" aria-label="Navigazione nel percorso"><a class="lesson-neighbor" data-school-link="crittografia-07-hash-mac-password" rel="prev" href="07-hash-mac-password.html"><small>← Precedente</small><span>07 · Password, salt e Argon2id</span></a><a class="lesson-catalog" href="../../index.html?course=crittografia" data-school-catalog="crittografia">Tutte le lezioni<span>12 / 24</span></a><a class="lesson-neighbor" data-school-link="crittografia-09-diffie-hellman-tls" rel="next" href="09-diffie-hellman-tls.html"><small>Successiva →</small><span>09 · TLS e accordo di chiave · Come nasce una connessione protetta al sito?</span></a></nav></div><!-- SCHOOL:TOP:END --><main class="reading crypto-reading">
+<p class="eyebrow">LEZIONE 08</p><h1>Crittografia asimmetrica</h1>
+<p class="lead">Come spedire un segreto a chi non hai mai incontrato?</p>
+<p>Alice vuole inviare un documento riservato a Bruno. I due non si sono mai incontrati, non hanno concordato una password e non possiedono ancora una chiave segreta comune.</p>
+<p>Eva può osservare tutto quello che attraversa la rete.</p>
+<p>Nelle lezioni precedenti abbiamo imparato a cifrare il documento. Ora dobbiamo capire come consegnare a Bruno la chiave necessaria per leggerlo.</p>
+<p>È un problema che incontriamo ogni giorno: quando comunichiamo con un nuovo sito, quando inviamo un documento riservato o quando due dispositivi devono stabilire una comunicazione protetta.</p>
+<h2 id="in-questa-lezione">In questa lezione</h2>
 <ol>
-<li>Bruno sceglie <code>p = 53</code> e <code>q = 59</code>. Calcola <code>n = 53 × 59 = 3127</code> e <code>φ(n) = 52 × 58 = 3016</code>.</li>
-<li>Sceglie <code>e = 3</code>, che non ha divisori in comune con 3016 oltre a 1. Cerca <code>d</code> in modo che <code>e × d</code> dia resto 1 diviso per 3016. Poiché <code>2 × 3016 + 1 = 6033</code> è divisibile per 3, ottiene <code>d = 2011</code>.</li>
-<li>Bruno pubblica <code>(n, e) = (3127, 3)</code> e custodisce <code>d</code> e i fattori. Alice cifra <code>m = 42</code> calcolando <code>42³ mod 3127 = 2167</code>. Spedisce 2167.</li>
-<li>Bruno calcola <code>2167²⁰¹¹ mod 3127 = 42</code> e recupera il numero. Per svolgere il calcolo si prendono i resti dopo ogni quadrato, come nell’animazione più sotto.</li>
+<li><a href="#il-problema-che-aes-non-risolve">Il problema che AES non risolve</a></li>
+<li><a href="#un-lucchetto-che-tutti-possono-chiudere">Un lucchetto che tutti possono chiudere</a></li>
+<li><a href="#chiave-pubblica-e-chiave-privata">Chiave pubblica e chiave privata</a></li>
+<li><a href="#come-viaggia-un-documento-cifrato">Come viaggia un documento cifrato</a></li>
+<li><a href="#perche-abbiamo-ancora-bisogno-di-aes">Perché abbiamo ancora bisogno di AES</a></li>
+<li><a href="#che-cosa-succede-se-interviene-eva">Che cosa succede se interviene Eva?</a></li>
+<li><a href="#caso-reale">Un'applicazione reale: GnuPG</a></li>
+<li><a href="#laboratorio-spedisci-un-segreto-senza-condividere-prima-una-chiave">Laboratorio di cifratura asimmetrica</a></li>
+<li><a href="#rsa-come-funziona-il-lucchetto-matematico">RSA: come funziona matematicamente</a></li>
+<li><a href="#dentro-la-matematica-di-rsa">Dentro la matematica di RSA</a></li>
+<li><a href="#perche-la-formula-matematica-da-sola-non-basta">Perché la formula matematica da sola non basta</a></li>
+<li><a href="#rsa-e-la-crittografia-asimmetrica-moderna">RSA e la crittografia asimmetrica moderna</a></li>
+<li><a href="#verifica-la-comprensione">Verifica della comprensione</a></li>
+<li><a href="#i-concetti-da-portare-con-te">I concetti da portare con te</a></li>
 </ol>
-<h3>Perché i due esponenti fanno tornare 42?</h3>
-<p>Cifrare e decifrare significa elevare il messaggio alla potenza <code>ed = 1 + 2φ(n)</code>. Il teorema di Eulero dice che, se <code>m</code> e <code>n</code> sono coprimi, <code>m^φ(n)</code> lascia resto 1. Con <code>m = 42</code>, possiamo leggere la potenza complessiva come <code>42 × (42^φ(n))²</code>. La parte tra parentesi lascia resto 1, quindi resta 42. Il caso dei messaggi che condividono un fattore con <code>n</code> è spiegato nell’esempio successivo.</p>
-<p>I numeri piccoli e la sola potenza modulare servono a verificare il meccanismo. Per cifrare dati reali occorrono chiavi adeguate e uno schema completo come RSA-OAEP.</p>
-<h2 id="ibrida">Come viaggia un documento</h2>
-<p>Nelle applicazioni non si usa normalmente RSA per cifrare ogni pezzo di un file grande. Si combinano i due strumenti: <strong>AES cifra il documento; RSA protegge la chiave AES per il destinatario</strong>. Questa combinazione si chiama cifratura ibrida.</p>
-<p>Alice genera una chiave AES casuale e cifra il documento con AES-GCM. Poi protegge quella chiave usando la pubblica di Bruno e uno schema RSA per cifratura, qui RSA-OAEP. Invia il documento cifrato con i suoi parametri e la chiave protetta. Bruno usa la privata per recuperare la chiave AES; a quel punto verifica e decifra il documento come nella lezione 6. Per inviare un documento diverso, Alice può generare una nuova chiave AES: non occorre cambiare ogni volta la coppia RSA di Bruno.</p>
+<hr />
+<h2 id="il-problema-che-aes-non-risolve">1. Il problema che AES non risolve</h2>
+<p>Riprendiamo il messaggio utilizzato nelle lezioni precedenti:</p>
+<p><code>MESSAGGIOSEGRETO</code></p>
+<p>Sono 16 lettere, rappresentabili con 16 byte in UTF-8.</p>
+<p>Nella lezione 06.1 abbiamo visto come AES trasforma questi byte utilizzando una chiave. Nella lezione 06.2 abbiamo imparato a cifrare documenti più grandi. Nella lezione 06.3 abbiamo introdotto AES-GCM, che permette anche di rilevare modifiche non autorizzate al contenuto.</p>
+<p>Alice dispone quindi degli strumenti necessari per proteggere il suo documento.</p>
+<p>Supponiamo che generi una chiave casuale e utilizzi AES-GCM per cifrarlo.</p>
+<p>Eva intercetta il documento cifrato, ma non riesce a leggerlo perché non conosce la chiave.</p>
+<p>Fin qui tutto funziona.</p>
+<p>Il problema è che nemmeno Bruno conosce la chiave.</p>
+<p>Come può Alice consegnargliela?</p>
+<h3 id="primo-tentativo-inviare-anche-la-chiave">Primo tentativo: inviare anche la chiave</h3>
+<p>Alice potrebbe inviare due messaggi:</p>
+<ul>
+<li>Il documento cifrato.</li>
+<li>La chiave necessaria per decifrarlo.</li>
+</ul>
+<p>Ma Eva può intercettare entrambi. A quel punto possiede tutto quello che serve per leggere il documento.</p>
+<h3 id="secondo-tentativo-cifrare-la-chiave">Secondo tentativo: cifrare la chiave</h3>
+<p>Alice potrebbe proteggere la chiave utilizzando un'altra chiave segreta.</p>
+<p>Ma come consegnerebbe a Bruno questa seconda chiave?</p>
+<p>Abbiamo semplicemente spostato il problema.</p>
+<h3 id="terzo-tentativo-concordare-una-password">Terzo tentativo: concordare una password</h3>
+<p>Alice e Bruno potrebbero incontrarsi e concordare un segreto.</p>
+<p>Questa soluzione può funzionare, ma non è sempre praticabile.</p>
+<p>Pensa a tutte le persone che ogni giorno accedono per la prima volta a un sito Internet. Non possono incontrare fisicamente il gestore del sito per concordare una chiave.</p>
+<p><strong>Ci serve un meccanismo che permetta di comunicare in modo riservato senza possedere già un segreto comune.</strong></p>
+<p>La crittografia asimmetrica nasce per affrontare problemi di questo tipo.</p>
+<hr />
+<h2 id="un-lucchetto-che-tutti-possono-chiudere">2. Un lucchetto che tutti possono chiudere</h2>
+<p>Immagina che Bruno possieda un particolare lucchetto.</p>
+<p>Può fabbricare molte copie identiche di questo lucchetto e distribuirle già aperte. Tutte possono essere chiuse senza utilizzare una chiave, ma per riaprirle serve una chiave che Bruno custodisce gelosamente.</p>
+<p>Bruno lascia alcuni lucchetti a disposizione di chiunque voglia scrivergli.</p>
+<p>Alice vuole inviargli un documento.</p>
+<ol>
+<li>Prende uno dei lucchetti aperti di Bruno.</li>
+<li>Inserisce il documento in una scatola.</li>
+<li>Chiude la scatola utilizzando il lucchetto.</li>
+<li>Spedisce la scatola a Bruno.</li>
+<li>Bruno usa la propria chiave per aprirla.</li>
+</ol>
+<p>Eva può intercettare la scatola.</p>
+<p>Può anche procurarsi altre copie dei lucchetti di Bruno. Sono disponibili pubblicamente.</p>
+<p>Ma possedere un lucchetto aperto non le permette di aprire quello già chiuso.</p>
+<h3 id="che-cosa-e-cambiato">Che cosa è cambiato?</h3>
+<p>Alice è riuscita a proteggere il documento senza conoscere il segreto di Bruno.</p>
+<p>Non ha avuto bisogno della chiave che apre il lucchetto. Le è bastato possedere qualcosa che permette di chiuderlo.</p>
+<p>Abbiamo separato due operazioni che nella crittografia simmetrica dipendevano dallo stesso segreto:</p>
+<ul>
+<li>Proteggere un messaggio.</li>
+<li>Recuperare il messaggio protetto.</li>
+</ul>
+<p>La prima operazione può essere resa disponibile a tutti.</p>
+<p>La seconda rimane riservata al proprietario della chiave.</p>
+<p>Questa è l'intuizione alla base della cifratura asimmetrica a chiave pubblica.</p>
+<p>Naturalmente un computer non utilizza lucchetti fisici. Utilizza dati numerici e operazioni matematiche progettate per ottenere un comportamento analogo.</p>
+<h3 id="dallintuizione-allalgoritmo-rsa">Dall'intuizione all'algoritmo: RSA</h3>
+<p>Come possiamo costruire matematicamente un lucchetto di questo tipo?</p>
+<p>Uno degli algoritmi più conosciuti che permette di realizzare questa idea è <strong>RSA</strong>, il cui nome deriva dalle iniziali dei cognomi dei tre ricercatori che lo descrissero:</p>
+<ul>
+<li><strong>R</strong> — Ron Rivest.</li>
+<li><strong>S</strong> — Adi Shamir.</li>
+<li><strong>A</strong> — Leonard Adleman.</li>
+</ul>
+<p>L'algoritmo fu descritto nel 1977 e pubblicato scientificamente nel 1978.</p>
+<p>Mentre AES utilizza trasformazioni che dipendono da una chiave segreta comune, RSA utilizza particolari relazioni matematiche tra numeri primi, potenze e resti di divisioni per costruire due chiavi con ruoli differenti.</p>
+<p>RSA non è un sinonimo di crittografia asimmetrica. È uno degli algoritmi appartenenti a questa famiglia.</p>
+<p>In questa lezione utilizzeremo RSA per comprendere il principio della cifratura a chiave pubblica. Nell'approfondimento matematico costruiremo anche una nostra piccola coppia di chiavi.</p>
+<hr />
+<h2 id="chiave-pubblica-e-chiave-privata">3. Chiave pubblica e chiave privata</h2>
+<p>Bruno chiede al proprio programma di generare una coppia di chiavi.</p>
+<p>Le due chiavi vengono costruite insieme e sono collegate matematicamente.</p>
+<p>Non sono due password scelte indipendentemente.</p>
+<table>
+<thead>
+<tr>
+<th>Chiave</th>
+<th>Chi può conoscerla?</th>
+<th>A cosa serve nella cifratura RSA?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pubblica</td>
+<td>Chiunque</td>
+<td>Cifrare per Bruno</td>
+</tr>
+<tr>
+<td>Privata</td>
+<td>Bruno</td>
+<td>Decifrare ciò che è stato cifrato per lui</td>
+</tr>
+</tbody>
+</table>
+<p>La chiave pubblica rappresenta il lucchetto aperto.</p>
+<p>La chiave privata rappresenta la chiave che permette di aprirlo.</p>
+<p>Bruno può pubblicare la propria chiave pubblica su un sito, inviarla per email o consegnarla a molte persone.</p>
+<p>La chiave privata, invece, deve essere protetta.</p>
+<h3 id="alice-deve-possedere-una-coppia-di-chiavi">Alice deve possedere una coppia di chiavi?</h3>
+<p>Non necessariamente.</p>
+<p>Se Alice vuole soltanto inviare un messaggio riservato a Bruno utilizzando RSA, le basta conoscere la chiave pubblica autentica di Bruno.</p>
+<p>Se anche Bruno volesse inviare messaggi riservati ad Alice, potrebbe utilizzare una coppia di chiavi generata da Alice.</p>
+<p>Ciascuno custodirebbe la propria privata e distribuirebbe la propria pubblica.</p>
+<h3 id="da-rsa-a-rsa-oaep">Da RSA a RSA-OAEP</h3>
+<p>Quando utilizziamo RSA nelle applicazioni reali, non applichiamo semplicemente la sua formula matematica ai dati che vogliamo proteggere.</p>
+<p>La formula, utilizzata da sola, presenta alcune debolezze.</p>
+<p>Per questo motivo viene inserita all'interno di uno schema di cifratura che stabilisce come preparare, proteggere e verificare i dati.</p>
+<p>Uno di questi schemi si chiama <strong>RSA-OAEP</strong>.</p>
+<p>OAEP è l'acronimo di <strong>Optimal Asymmetric Encryption Padding</strong>, traducibile come preparazione ottimale dei dati per la cifratura asimmetrica.</p>
+<p>Per il momento è sufficiente distinguere i due concetti:</p>
+<ul>
+<li>RSA fornisce il meccanismo matematico a chiave pubblica e privata.</li>
+<li>OAEP prepara i dati secondo regole precise, introducendo anche casualità, prima dell'operazione RSA.</li>
+</ul>
+<p>RSA-OAEP combina questi elementi in uno schema di cifratura.</p>
+<p>È una distinzione simile a quella che abbiamo incontrato studiando AES: conoscere il funzionamento matematico di un algoritmo non significa ancora sapere come utilizzarlo correttamente per proteggere un documento.</p>
+<p>Vedremo più avanti perché OAEP è necessario.</p>
+<h3 id="perche-si-chiama-crittografia-asimmetrica">Perché si chiama crittografia asimmetrica?</h3>
+<p>Nella crittografia simmetrica, Alice e Bruno utilizzano lo stesso segreto per le operazioni di cifratura e decifratura.</p>
+<p>Nella cifratura asimmetrica utilizzano chiavi con ruoli differenti.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Crittografia simmetrica</th>
+<th>Cifratura asimmetrica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Esempio</td>
+<td>AES</td>
+<td>RSA-OAEP</td>
+</tr>
+<tr>
+<td>Chiave per cifrare</td>
+<td>Segreta</td>
+<td>Pubblica del destinatario</td>
+</tr>
+<tr>
+<td>Chiave per decifrare</td>
+<td>Lo stesso segreto</td>
+<td>Privata del destinatario</td>
+</tr>
+<tr>
+<td>Problema principale</td>
+<td>Come condividere il segreto</td>
+<td>Come riconoscere la pubblica autentica</td>
+</tr>
+<tr>
+<td>Utilizzo tipico</td>
+<td>Proteggere grandi quantità di dati</td>
+<td>Proteggere piccoli segreti</td>
+</tr>
+</tbody>
+</table>
+<h3 id="se-le-chiavi-sono-collegate-perche-eva-non-puo-ricavare-quella-privata">Se le chiavi sono collegate, perché Eva non può ricavare quella privata?</h3>
+<p>Questo è il punto matematico fondamentale.</p>
+<p>Il sistema è costruito in modo che sia possibile generare la coppia di chiavi, ma che sia computazionalmente difficile ricostruire la privata conoscendo soltanto la pubblica.</p>
+<p>Non significa che la ricostruzione sia matematicamente impossibile.</p>
+<p>Significa che, utilizzando parametri adeguati, non conosciamo metodi classici che permettano di eseguirla con risorse realistiche.</p>
+<p>Nell'approfondimento matematico vedremo come RSA realizza questa proprietà utilizzando numeri primi.</p>
+<hr />
+<h2 id="come-viaggia-un-documento-cifrato">4. Come viaggia un documento cifrato</h2>
+<p>Torniamo al nostro messaggio:</p>
+<p><code>MESSAGGIOSEGRETO</code></p>
+<p>Questa volta Alice dispone della chiave pubblica di Bruno.</p>
+<p>Utilizzando uno schema di cifratura RSA appropriato, può proteggere il messaggio con quella chiave.</p>
+<p>Bruno potrà recuperarlo utilizzando la privata corrispondente.</p>
+<p>Seguiamo il percorso dell'informazione.</p>
+<h3 id="passaggio-1-bruno-genera-le-chiavi">Passaggio 1 – Bruno genera le chiavi</h3>
+<p>Sul dispositivo di Bruno vengono generate la pubblica e la privata.</p>
+<p>La privata rimane sotto il suo controllo.</p>
+<h3 id="passaggio-2-bruno-distribuisce-la-pubblica">Passaggio 2 – Bruno distribuisce la pubblica</h3>
+<p>Alice riceve la chiave pubblica di Bruno.</p>
+<p>Anche Eva potrebbe riceverla: non è un'informazione segreta.</p>
+<h3 id="passaggio-3-alice-cifra">Passaggio 3 – Alice cifra</h3>
+<p>Il programma di Alice riceve due elementi:</p>
+<ul>
+<li>Il messaggio originale.</li>
+<li>La chiave pubblica di Bruno.</li>
+</ul>
+<p>Produce un messaggio cifrato.</p>
+<h3 id="passaggio-4-il-cifrato-attraversa-la-rete">Passaggio 4 – Il cifrato attraversa la rete</h3>
+<p>Alice invia il risultato.</p>
+<p>Eva può osservarlo, copiarlo e conservarlo.</p>
+<p>Ma, nelle condizioni di sicurezza previste dallo schema, non può recuperare il contenuto semplicemente utilizzando la chiave pubblica.</p>
+<h3 id="passaggio-5-bruno-decifra">Passaggio 5 – Bruno decifra</h3>
+<p>Il programma di Bruno riceve il cifrato e utilizza la propria chiave privata.</p>
+<p>Recupera:</p>
+<p><code>MESSAGGIOSEGRETO</code></p>
+<h3 id="che-cosa-ha-attraversato-la-rete">Che cosa ha attraversato la rete?</h3>
+<table>
+<thead>
+<tr>
+<th>Informazione</th>
+<th>È stata trasmessa?</th>
+<th>Deve rimanere segreta?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chiave pubblica di Bruno</td>
+<td>Sì</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Chiave privata di Bruno</td>
+<td>No</td>
+<td>Sì</td>
+</tr>
+<tr>
+<td>Messaggio cifrato</td>
+<td>Sì</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Messaggio originale</td>
+<td>Non in chiaro</td>
+<td>Sì</td>
+</tr>
+</tbody>
+</table>
+<p>La novità è che Bruno non ha dovuto consegnare il proprio segreto ad Alice.</p>
 <div class="crypto-demo" data-crypto-demo="rsa-flow"><h3>Segui chiavi e documento</h3><p>Avanza per vedere quali dati si spostano e quale chiave serve in ogni passaggio.</p><p class="trace-error" role="alert"></p><div class="crypto-stage"><p>Alice riceve la pubblica di Bruno, cifra il documento con AES-GCM e protegge la chiave AES con RSA. Bruno usa la privata per recuperare la chiave AES, poi verifica e decifra il documento.</p></div><script type="application/json">[{"title":"Bruno prepara due chiavi","text":"Il programma genera insieme una chiave pubblica e una privata. Sono collegate, ma hanno ruoli diversi.","formula":"Pubblica → si distribuisce | Privata → si custodisce"},{"title":"Alice ottiene la pubblica di Bruno","text":"Alice deve riconoscerla come autentica. Non riceve la privata e non deve conoscere il segreto di Bruno.","formula":"Bruno → Alice: chiave pubblica"},{"title":"Alice protegge una chiave AES","text":"Per un documento, Alice genera una chiave AES casuale. Cifra il contenuto con AES-GCM e protegge la chiave AES con RSA-OAEP, usando la pubblica di Bruno.","formula":"Documento → AES-GCM | Chiave AES → RSA-OAEP"},{"title":"Il pacchetto attraversa la rete","text":"Contiene il documento cifrato, nonce e tag, e la chiave AES protetta con RSA. Non contiene la chiave AES in chiaro né la privata di Bruno.","formula":"Documento cifrato + parametri + chiave protetta"},{"title":"Bruno recupera il contenuto","text":"La privata di Bruno permette di recuperare la chiave AES. Con quella il programma verifica il tag e decifra il documento.","formula":"Privata → recupero chiave AES → verifica e decifratura"}]</script></div>
-<p>OAEP è il nome della preparazione protettiva dei dati prevista da questo schema RSA: introduce casualità e controlli prima dell’operazione matematica. Non basta applicare la sola formula ai byte del messaggio. La libreria esegue questi passaggi; non dobbiamo aggiungere manualmente zeri o inventare una codifica. La <a href="https://www.rfc-editor.org/rfc/rfc8017">specifica RSA descrive lo schema completo</a>.</p>
-<h2 id="limiti">Di quale chiave mi sto fidando?</h2>
-<p>Se Eva convince Alice a usare la pubblica di Eva al posto di quella di Bruno, sarà Eva a poter recuperare il segreto. La cifratura può funzionare perfettamente e proteggere i dati per la persona sbagliata. Prima di usarla dobbiamo quindi riconoscere la chiave del destinatario; la lezione sui certificati spiegherà come si affronta questo problema.</p>
-<p>Inoltre, chiunque abbia la pubblica di Bruno può cifrare per lui. Ricevere un messaggio decifrabile non dimostra che lo abbia scritto Alice. La firma, che studieremo separatamente, serve a una verifica diversa. E se la privata di Bruno viene rubata, chi la possiede può usarla: la sua custodia resta essenziale.</p>
-<section aria-labelledby="caso-reale"><h2 id="caso-reale">Caso reale: GnuPG cifra un file per un destinatario</h2>
-<p><strong>Il bisogno.</strong> Devi inviare un documento a un collaboratore senza scambiarti prima una password per quel file. GnuPG è un programma che implementa OpenPGP e permette di selezionare destinatari attraverso le loro chiavi pubbliche.</p>
-<p><strong>Il funzionamento.</strong> Nella cifratura ibrida il contenuto è protetto con una chiave simmetrica di sessione. Il meccanismo a chiave pubblica permette al destinatario previsto di recuperare il materiale necessario. Il destinatario usa la propria privata, poi il programma recupera il contenuto. Le famiglie di algoritmi dipendono dalle chiavi e dal formato: usare GnuPG non significa necessariamente usare RSA.</p>
-<p><strong>Il limite.</strong> Devi riconoscere la pubblica del destinatario. Il nome o l’email scritti accanto a una chiave non bastano: un’impronta, cioè un hash che la identifica, può essere confrontata su un canale indipendente e autenticato. Cifrare per la chiave sbagliata può consegnare il segreto alla persona sbagliata.</p>
-<p>Fonti: <a href="https://gnupg.org/gph/en/manual.html">GNU Privacy Handbook, cifratura ibrida</a> e <a href="https://www.gnupg.org/documentation/manuals/gnupg/Operational-GPG-Commands.html">manuale GnuPG, operazioni e destinatari</a>. Per la firma del mittente vedi la <a href="10-firme.html">lezione 10</a>.</p></section>
-<section id="calcoli-facoltativi"><h2>Secondo esempio · calcoli e animazione RSA</h2><p>Qui usiamo numeri piccoli per verificare le relazioni. È RSA scolastico senza la preparazione protettiva dello schema reale: serve a studiare i conti e non offre sicurezza. Puoi proseguire alla chiosa finale e tornare qui in un secondo momento.</p><h3 id="resti">Il significato concreto di mod</h3>
-<p><code>17 mod 5 = 2</code> significa che dividendo 17 per 5 rimane 2: <code>17 = 3 × 5 + 2</code>. Due numeri hanno lo stesso resto modulo n se la loro differenza è multipla di n; si scrive <code>a ≡ b (mod n)</code>. Possiamo ridurre dopo ogni somma o prodotto senza cambiare il resto finale. Per esempio <code>7 × 8 mod 5 = 56 mod 5 = 1</code>, e anche <code>(7 mod 5) × (8 mod 5) mod 5 = 2 × 3 mod 5 = 1</code>.</p>
-<p>Questo ci consente di calcolare potenze enormi mantenendo numeri piccoli: a ogni quadrato prendiamo subito il resto. La decifratura RSA non consiste nel dividere il cifrato per l’esponente pubblico; è un’altra potenza modulare.</p>
-<h3 id="costruzione-chiavi">Costruiamo le chiavi, senza saltare d</h3>
-<ol><li>Scegliamo due primi distinti: <strong>p = 61</strong> e <strong>q = 53</strong>. Il loro prodotto è <strong>n = 3233</strong>. Il prodotto è pubblico; i fattori restano segreti.</li><li>Calcoliamo <strong>φ(n) = (p−1)(q−1) = 3120</strong>. La funzione φ conta quanti interi tra 1 e n sono coprimi con n, cioè non condividono con n divisori maggiori di 1.</li><li>Scegliamo <strong>e = 17</strong>: è coprimo con 3120. Cerchiamo d tale che <code>e × d ≡ 1 (mod 3120)</code>. Si chiama inverso moltiplicativo di e modulo 3120.</li></ol>
-<p>Per trovare d, applichiamo l’algoritmo di Euclide e risaliamo le divisioni:</p>
-<pre><code>3120 = 183 × 17 + 9
-  17 =   1 ×  9 + 8
-   9 =   1 ×  8 + 1
-
-1 = 9 − 8
-  = 9 − (17 − 9) = 2 × 9 − 17
-  = 2 × (3120 − 183 × 17) − 17
-  = 2 × 3120 − 367 × 17</code></pre>
-<p>Quindi <code>17 × (−367) ≡ 1 (mod 3120)</code>. Aggiungiamo 3120 per ottenere un rappresentante positivo: <strong>d = 2753</strong>. Controllo: <code>17 × 2753 = 46801 = 15 × 3120 + 1</code>. La pubblica è (3233,17); la privata permette di usare d = 2753. Non abbiamo tirato a indovinare l’esponente privato.</p>
-<h3 id="cifrare-rsa">Cifrare 65, senza scrivere 65 alla diciassettesima</h3>
-<p>Rappresentiamo il messaggio didattico con <strong>m = 65</strong>, nell’intervallo da 0 a n−1. La cifratura grezza calcola <code>c = mᵉ mod n</code>. Poiché 17 = 16 + 1, bastano quattro quadrati e un prodotto:</p>
-<table class="math-table"><caption>Riduciamo subito dopo ogni quadrato</caption><thead><tr><th>Potenza</th><th>Calcolo</th><th>Resto modulo 3233</th></tr></thead><tbody><tr><td>65²</td><td>65 × 65</td><td>992</td></tr><tr><td>65⁴</td><td>992 × 992</td><td>1232</td></tr><tr><td>65⁸</td><td>1232 × 1232</td><td>1547</td></tr><tr><td>65¹⁶</td><td>1547 × 1547</td><td>789</td></tr><tr><td>65¹⁷</td><td>789 × 65</td><td><strong>2790</strong></td></tr></tbody></table>
-<p>L’algoritmo generale usa un accumulatore inizialmente uguale a 1. Legge i bit dell’esponente da destra a sinistra: se il bit è 1 moltiplica l’accumulatore per la base corrente; poi eleva la base al quadrato e dimezza l’esponente scartando il resto. Tutti i prodotti sono ridotti modulo n. Questo metodo si chiama <strong>esponenziazione per quadrati successivi</strong>.</p>
+<hr />
+<h2 id="perche-abbiamo-ancora-bisogno-di-aes">5. Perché abbiamo ancora bisogno di AES?</h2>
+<p>A questo punto potresti chiederti: se RSA permette di cifrare senza condividere prima una chiave segreta, perché abbiamo dedicato così tanto tempo ad AES?</p>
+<p>Non potremmo utilizzare RSA per tutto?</p>
+<p>La risposta è che AES e RSA risolvono problemi differenti.</p>
+<p>AES è progettato per proteggere grandi quantità di dati in modo efficiente.</p>
+<p>RSA richiede operazioni matematiche più costose e, con gli schemi di cifratura appropriati, può proteggere soltanto messaggi di dimensioni limitate.</p>
+<p>Supponiamo che Alice debba inviare un video di 500 MB.</p>
+<p>Non avrebbe senso cercare di cifrare direttamente tutto il video con RSA.</p>
+<p>Possiamo invece combinare i due strumenti.</p>
+<h3 id="la-cifratura-ibrida">La cifratura ibrida</h3>
+<p>Alice genera una nuova chiave AES casuale.</p>
+<p>Questa chiave è molto piccola rispetto al video: ad esempio, una chiave AES-256 occupa soltanto 32 byte.</p>
+<p>Alice utilizza AES-GCM per proteggere il video e RSA-OAEP per proteggere la chiave AES.</p>
+<p>Vediamo l'intero procedimento.</p>
+<h3 id="sul-dispositivo-di-alice">Sul dispositivo di Alice</h3>
+<p><strong>1. Generazione della chiave AES</strong></p>
+<p>Alice genera una chiave casuale da 256 bit.</p>
+<p>La chiamiamo K.</p>
+<p><strong>2. Cifratura del documento</strong></p>
+<p>Alice utilizza AES-GCM con K.</p>
+<p>Ottiene il documento cifrato e il tag di autenticazione. Utilizza inoltre un nonce appropriato, come abbiamo visto nelle lezioni precedenti.</p>
+<p><strong>3. Protezione della chiave</strong></p>
+<p>Alice cifra K utilizzando RSA-OAEP e la chiave pubblica di Bruno.</p>
+<p>Ottiene una versione protetta della chiave AES.</p>
+<p><strong>4. Invio</strong></p>
+<p>Alice spedisce un pacchetto contenente:</p>
+<ul>
+<li>Il documento cifrato.</li>
+<li>Il nonce.</li>
+<li>Il tag di autenticazione.</li>
+<li>La chiave AES protetta con RSA.</li>
+</ul>
+<h3 id="sul-dispositivo-di-bruno">Sul dispositivo di Bruno</h3>
+<p><strong>5. Recupero della chiave AES</strong></p>
+<p>Bruno utilizza la propria chiave privata RSA per recuperare K.</p>
+<p>Ora possiede la stessa chiave AES utilizzata da Alice.</p>
+<p><strong>6. Verifica e decifratura</strong></p>
+<p>Bruno utilizza K per verificare e decifrare il documento con AES-GCM.</p>
+<p>Se il controllo di autenticazione fallisce, il documento viene rifiutato.</p>
+<p>Se il controllo riesce, Bruno recupera il contenuto originale.</p>
+<h3 id="due-algoritmi-due-compiti">Due algoritmi, due compiti</h3>
+<table>
+<thead>
+<tr>
+<th>Strumento</th>
+<th>Compito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AES-GCM</td>
+<td>Proteggere il documento e rilevare alterazioni</td>
+</tr>
+<tr>
+<td>RSA-OAEP</td>
+<td>Proteggere la chiave AES per il destinatario</td>
+</tr>
+</tbody>
+</table>
+<p>Questa combinazione prende il nome di cifratura ibrida.</p>
+<p>Non dobbiamo scegliere tra crittografia simmetrica e asimmetrica.</p>
+<p>Possiamo utilizzare entrambe, affidando a ciascuna il compito per cui è più adatta.</p>
+<h3 id="che-cosa-puo-vedere-eva">Che cosa può vedere Eva?</h3>
+<p>Eva osserva tutto il pacchetto.</p>
+<p>Conosce gli algoritmi utilizzati. Potrebbe conoscere anche la chiave pubblica di Bruno.</p>
+<p>Ma non possiede né la privata di Bruno né la chiave AES in chiaro.</p>
+<p>Il nonce e il tag possono essere trasmessi insieme al documento: non svolgono il ruolo della chiave segreta.</p>
+<p>La sicurezza non dipende dal nascondere il funzionamento degli algoritmi, ma dalla protezione delle chiavi e dal corretto utilizzo degli schemi crittografici.</p>
+<hr />
+<h2 id="che-cosa-succede-se-interviene-eva">6. Che cosa succede se interviene Eva?</h2>
+<p>Finora abbiamo supposto che Alice possieda davvero la chiave pubblica di Bruno.</p>
+<p>Ma come fa a esserne sicura?</p>
+<p>Torniamo all'esempio del lucchetto.</p>
+<p>Eva potrebbe fabbricare un proprio lucchetto e consegnarlo ad Alice, dicendo:</p>
+<p>«Questo è il lucchetto di Bruno.»</p>
+<p>Alice lo utilizza per chiudere la scatola.</p>
+<p>La scatola è effettivamente protetta. Il lucchetto funziona perfettamente.</p>
+<p>Ma chi possiede la chiave per aprirlo?</p>
+<p>Eva.</p>
+<h3 id="lo-stesso-problema-nella-crittografia">Lo stesso problema nella crittografia</h3>
+<p>Eva genera una propria coppia di chiavi.</p>
+<p>Quando Alice cerca di ottenere la pubblica di Bruno, Eva le consegna la propria pubblica.</p>
+<p>Alice cifra il segreto utilizzando quella chiave, credendo di proteggerlo per Bruno.</p>
+<p>Eva può quindi recuperarlo con la propria privata.</p>
+<p>Se Eva controlla anche il passaggio successivo della comunicazione, può proteggere nuovamente il messaggio con la vera pubblica di Bruno e inoltrarlo.</p>
+<p>Bruno riceve un messaggio che riesce a decifrare.</p>
+<p>Alice e Bruno potrebbero non accorgersi dell'intervento di Eva.</p>
+<p>Questo è un esempio di attacco dell'intermediario, chiamato anche Man-in-the-Middle.</p>
+<h3 id="il-sistema-crittografico-e-stato-violato">Il sistema crittografico è stato violato?</h3>
+<p>Non necessariamente.</p>
+<p>RSA e AES potrebbero avere funzionato correttamente.</p>
+<p>Alice ha semplicemente utilizzato la chiave sbagliata.</p>
+<p>Dobbiamo quindi distinguere due problemi:</p>
+<p><strong>Riservatezza:</strong> chi può leggere il messaggio?</p>
+<p><strong>Autenticazione:</strong> come faccio a sapere con chi sto comunicando?</p>
+<p>La crittografia a chiave pubblica rende possibile proteggere un messaggio per il proprietario di una determinata chiave privata.</p>
+<p>Ma non ci dice automaticamente chi sia quel proprietario.</p>
+<h3 id="bruno-puo-sapere-che-il-messaggio-arriva-da-alice">Bruno può sapere che il messaggio arriva da Alice?</h3>
+<p>Nemmeno questo è garantito dalla sola cifratura.</p>
+<p>La chiave pubblica di Bruno è accessibile a tutti.</p>
+<p>Chiunque potrebbe cifrare un messaggio per lui.</p>
+<p>Anche il fatto che il controllo AES-GCM riesca non dimostra l'identità di Alice: un altro mittente potrebbe generare una propria chiave AES e costruire un pacchetto valido per Bruno.</p>
+<p>Per verificare la provenienza di un documento avremo bisogno di un altro strumento: la firma digitale.</p>
+<p>Per collegare una chiave pubblica a un'identità utilizzeremo invece meccanismi di fiducia come i certificati.</p>
+<p>Li studieremo nelle prossime lezioni.</p>
+<hr />
+<h2 id="caso-reale">7. Un'applicazione reale: GnuPG</h2>
+<p>Supponiamo che Alice debba inviare un documento riservato a un collaboratore.</p>
+<p>Potrebbe utilizzare GnuPG, un programma che implementa il formato OpenPGP.</p>
+<p>Bruno dispone di una coppia di chiavi e consegna ad Alice la propria pubblica.</p>
+<p>Alice importa la chiave nel programma, seleziona Bruno come destinatario e sceglie il documento da proteggere.</p>
+<p>Il programma utilizza la cifratura ibrida: protegge il contenuto con una chiave simmetrica e permette al destinatario di recuperare il materiale segreto necessario utilizzando la propria chiave privata.</p>
+<p>Gli algoritmi effettivamente utilizzati dipendono dalle chiavi, dal formato e dalla configurazione. GnuPG non utilizza necessariamente RSA.</p>
+<p>Alice può ora inviare il documento protetto anche attraverso un canale che non garantisce da solo la riservatezza.</p>
+<p>Bruno, utilizzando la propria privata, potrà recuperare il contenuto.</p>
+<h3 id="come-riconoscere-la-chiave-di-bruno">Come riconoscere la chiave di Bruno?</h3>
+<p>Ogni chiave pubblica può essere identificata attraverso un'impronta, chiamata fingerprint.</p>
+<p>Ricordi gli hash della lezione precedente?</p>
+<p>Un'impronta permette di rappresentare la chiave attraverso una sequenza di dimensione contenuta, calcolata secondo le regole del formato.</p>
+<p>Alice potrebbe confrontare l'impronta della chiave ricevuta con quella comunicata da Bruno attraverso un canale indipendente e fidato.</p>
+<p>Non basta leggere il nome o l'indirizzo email associato alla chiave.</p>
+<p>Eva potrebbe creare una propria chiave e scrivere accanto a essa il nome di Bruno.</p>
+<p>L'impronta non dimostra da sola l'identità del proprietario, ma il suo confronto attraverso un canale affidabile aiuta Alice a verificare di avere ricevuto la chiave corretta.</p>
+<hr />
+<h2 id="laboratorio-spedisci-un-segreto-senza-condividere-prima-una-chiave">8. Laboratorio – Spedisci un segreto senza condividere prima una chiave</h2>
+<p><strong>Obiettivo:</strong> osservare la differenza tra la protezione del documento e la protezione della chiave.</p>
+<p>Utilizziamo tre personaggi:</p>
+<ul>
+<li>Alice, il mittente.</li>
+<li>Bruno, il destinatario.</li>
+<li>Eva, l'osservatore della rete.</li>
+</ul>
+<h3 id="esperimento-1-una-comunicazione-corretta">Esperimento 1 – Una comunicazione corretta</h3>
+<p>Genera una coppia di chiavi per Bruno.</p>
+<p>Inserisci il messaggio:</p>
+<p><code>MESSAGGIOSEGRETO</code></p>
+<p>Genera una chiave AES casuale e cifra il messaggio.</p>
+<p>Proteggi la chiave AES con la pubblica di Bruno.</p>
+<p>Trasferisci il pacchetto a Bruno e osserva i due passaggi necessari per recuperare il testo.</p>
+<p>Quale operazione utilizza RSA?</p>
+<p>Quale operazione utilizza AES?</p>
+<h3 id="esperimento-2-utilizzare-la-privata-sbagliata">Esperimento 2 – Utilizzare la privata sbagliata</h3>
+<p>Genera una seconda coppia di chiavi per Eva.</p>
+<p>Prova a recuperare la chiave AES utilizzando la privata di Eva invece di quella di Bruno.</p>
+<p>Che cosa succede?</p>
+<p>Una chiave privata appartenente a un'altra coppia non permette di recuperare correttamente il segreto.</p>
+<h3 id="esperimento-3-modificare-il-documento">Esperimento 3 – Modificare il documento</h3>
+<p>Modifica un byte del documento cifrato prima di consegnarlo a Bruno.</p>
+<p>Questa volta utilizza la privata corretta di Bruno.</p>
+<p>Bruno può recuperare la chiave AES, ma il controllo effettuato da AES-GCM deve fallire.</p>
+<p>Quale dei due meccanismi ha rilevato la modifica?</p>
+<h3 id="esperimento-4-sostituire-la-pubblica">Esperimento 4 – Sostituire la pubblica</h3>
+<p>Fai in modo che Alice utilizzi la pubblica di Eva credendo che appartenga a Bruno.</p>
+<p>Prova a recuperare il documento utilizzando prima la privata di Bruno e poi quella di Eva.</p>
+<p>Chi riesce a leggerlo?</p>
+<p>Il problema riguarda l'algoritmo oppure la scelta della chiave?</p>
+<h3 id="rifletti-sui-risultati">Rifletti sui risultati</h3>
+<p>Alla fine del laboratorio dovresti essere in grado di spiegare perché:</p>
+<ul>
+<li>La pubblica può attraversare la rete.</li>
+<li>La privata non deve essere distribuita.</li>
+<li>Il documento viene cifrato con AES.</li>
+<li>La chiave AES viene protetta con RSA.</li>
+<li>Utilizzare una chiave autentica è importante quanto utilizzare un algoritmo sicuro.</li>
+</ul>
+<hr />
+<h2 id="approfondimento-matematico">Approfondimento matematico</h2>
+<h2 id="rsa-come-funziona-il-lucchetto-matematico">9. RSA: come funziona il lucchetto matematico?</h2>
+<p>Finora abbiamo ragionato attraverso lucchetti, scatole, messaggi e chiavi.</p>
+<p>Ma come può un'operazione matematica permettere a tutti di cifrare e soltanto al destinatario di decifrare?</p>
+<p>RSA offre un esempio particolarmente interessante perché il suo funzionamento di base può essere studiato utilizzando strumenti matematici relativamente semplici.</p>
+<p>Useremo numeri piccoli per poter eseguire i calcoli anche a mano.</p>
+<p>Questi numeri non offrono alcuna sicurezza. Servono soltanto a comprendere il meccanismo.</p>
+<h3 id="unoperazione-facile-in-una-direzione">9.1 Un'operazione facile in una direzione</h3>
+<p>Calcola:</p>
+<p>19 × 31 = 589</p>
+<p>La moltiplicazione è semplice.</p>
+<p>Ora immagina di conoscere soltanto il numero 589 e di dover trovare i due numeri primi che, moltiplicati, lo producono.</p>
+<p>Devi eseguire un lavoro differente: la fattorizzazione.</p>
+<p>Con un numero così piccolo puoi riuscirci facilmente.</p>
+<p>Ma se il risultato avesse centinaia di cifre decimali?</p>
+<p>Moltiplicare due grandi numeri primi rimane un'operazione efficiente per un computer.</p>
+<p>Ritrovare i due fattori primi a partire dal prodotto, invece, può diventare estremamente difficile con gli algoritmi classici conosciuti.</p>
+<p>RSA sfrutta questa difficoltà.</p>
+<p>Chi conosce i fattori dispone di informazioni che permettono di costruire la chiave privata.</p>
+<p>Chi conosce soltanto il prodotto non dispone direttamente delle stesse informazioni.</p>
+<p>Questo non significa che sia stato dimostrato che ogni possibile attacco contro RSA debba necessariamente fattorizzare il modulo. Significa che fattorizzarlo è una strada sufficiente per ricostruire la chiave privata.</p>
+<h3 id="laritmetica-modulare-lorologio">9.2 L'aritmetica modulare: l'orologio</h3>
+<p>Prima di costruire RSA dobbiamo capire che cosa significa la parola modulo.</p>
+<p>Immagina un orologio con 12 ore.</p>
+<p>Sono le 10. Dopo 5 ore saranno le 3.</p>
+<p>Abbiamo superato il 12 e ricominciato a contare.</p>
+<p>Matematicamente possiamo scrivere:</p>
+<p>(10 + 5) mod 12 = 3</p>
+<p>L'operazione mod restituisce il resto di una divisione.</p>
+<p>Per esempio:</p>
+<ul>
+<li>17 mod 5 = 2</li>
+<li>23 mod 7 = 2</li>
+<li>20 mod 6 = 2</li>
+<li>24 mod 12 = 0</li>
+</ul>
+<p>Possiamo utilizzare questa operazione anche dopo una moltiplicazione.</p>
+<p>7 × 8 = 56</p>
+<p>56 mod 5 = 1</p>
+<p>Oppure possiamo ridurre prima i due fattori:</p>
+<p>7 mod 5 = 2</p>
+<p>8 mod 5 = 3</p>
+<p>2 × 3 = 6</p>
+<p>6 mod 5 = 1</p>
+<p>Il risultato finale non cambia.</p>
+<p>Questa proprietà ci permette di eseguire calcoli con potenze molto grandi senza conservare numeri intermedi enormi.</p>
+<h3 id="che-cosa-significa-essere-coprimi">9.3 Che cosa significa essere coprimi?</h3>
+<p>Due numeri sono coprimi quando non possiedono divisori comuni maggiori di 1.</p>
+<p>Per esempio, 8 e 15 sono coprimi.</p>
+<p>8 è divisibile per 2, mentre 15 è divisibile per 3 e per 5. Non condividono nessun fattore primo.</p>
+<p>8 e 12, invece, non sono coprimi: entrambi sono divisibili per 2 e per 4.</p>
+<p>Due numeri non devono necessariamente essere primi per essere coprimi.</p>
+<p>Questa proprietà sarà importante quando costruiremo gli esponenti di RSA.</p>
+<h3 id="la-funzione-di-eulero">9.4 La funzione di Eulero</h3>
+<p>Consideriamo il numero 8.</p>
+<p>Quali numeri compresi tra 1 e 8 sono coprimi con 8?</p>
+<p>1, 3, 5 e 7.</p>
+<p>Sono quattro.</p>
+<p>La funzione di Eulero, indicata con φ, conta proprio questi numeri.</p>
+<p>Possiamo scrivere:</p>
+<p>φ(8) = 4</p>
+<p>Se p è un numero primo, tutti i numeri da 1 a p−1 sono coprimi con p.</p>
+<p>Quindi:</p>
+<p>φ(p) = p − 1</p>
+<p>Se invece n è il prodotto di due numeri primi distinti p e q, vale una proprietà particolarmente utile:</p>
+<p>φ(n) = (p − 1) × (q − 1)</p>
+<p>Prendiamo ad esempio:</p>
+<p>p = 7</p>
+<p>q = 11</p>
+<p>n = 7 × 11 = 77</p>
+<p>Otteniamo:</p>
+<p>φ(77) = 6 × 10 = 60</p>
+<p>Conoscendo i due fattori primi, possiamo calcolare questa quantità facilmente.</p>
+<p>Se conoscessimo soltanto un prodotto enorme, senza conoscerne i fattori, il problema sarebbe diverso.</p>
+<h3 id="bruno-costruisce-la-propria-coppia-di-chiavi">9.5 Bruno costruisce la propria coppia di chiavi</h3>
+<p>Ora abbiamo gli strumenti necessari per costruire un piccolo esempio di RSA.</p>
+<p><strong>Passaggio 1 – Scegliamo due numeri primi</strong></p>
+<p>p = 61</p>
+<p>q = 53</p>
+<p>Nelle applicazioni reali questi numeri vengono generati attraverso procedure sicure e sono molto più grandi.</p>
+<p><strong>Passaggio 2 – Calcoliamo il loro prodotto</strong></p>
+<p>n = p × q</p>
+<p>n = 61 × 53</p>
+<p>n = 3233</p>
+<p>Questo valore prende il nome di modulo.</p>
+<p>Il modulo farà parte della chiave pubblica.</p>
+<p>I fattori p e q, invece, devono rimanere segreti.</p>
+<p><strong>Passaggio 3 – Calcoliamo la funzione di Eulero</strong></p>
+<p>φ(n) = (61 − 1) × (53 − 1)</p>
+<p>φ(n) = 60 × 52</p>
+<p>φ(n) = 3120</p>
+<p><strong>Passaggio 4 – Scegliamo l'esponente pubblico</strong></p>
+<p>Scegliamo:</p>
+<p>e = 17</p>
+<p>Dobbiamo verificare che 17 e 3120 siano coprimi.</p>
+<p>In questo caso lo sono.</p>
+<p><strong>Passaggio 5 – Calcoliamo l'esponente privato</strong></p>
+<p>Cerchiamo un numero d tale che il prodotto di e e d, diviso per 3120, lasci resto 1.</p>
+<p>In altre parole:</p>
+<p>(e × d) mod 3120 = 1</p>
+<p>Sostituendo e:</p>
+<p>(17 × d) mod 3120 = 1</p>
+<p>Il valore che cerchiamo è:</p>
+<p>d = 2753</p>
+<p>Verifichiamolo:</p>
+<p>17 × 2753 = 46801</p>
+<p>46801 = 15 × 3120 + 1</p>
+<p>Quindi:</p>
+<p>46801 mod 3120 = 1</p>
+<p>La condizione è soddisfatta.</p>
+<p>Più avanti vedremo come trovare d senza procedere per tentativi.</p>
+<h3 id="le-chiavi-sono-pronte">9.6 Le chiavi sono pronte</h3>
+<table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th style="text-align: right;">Valore</th>
+<th>Pubblico o riservato?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>p</td>
+<td style="text-align: right;">61</td>
+<td>Riservato</td>
+</tr>
+<tr>
+<td>q</td>
+<td style="text-align: right;">53</td>
+<td>Riservato</td>
+</tr>
+<tr>
+<td>n</td>
+<td style="text-align: right;">3233</td>
+<td>Pubblico</td>
+</tr>
+<tr>
+<td>φ(n)</td>
+<td style="text-align: right;">3120</td>
+<td>Riservato</td>
+</tr>
+<tr>
+<td>e</td>
+<td style="text-align: right;">17</td>
+<td>Pubblico</td>
+</tr>
+<tr>
+<td>d</td>
+<td style="text-align: right;">2753</td>
+<td>Riservato</td>
+</tr>
+</tbody>
+</table>
+<p>La chiave pubblica è rappresentata dalla coppia:</p>
+<p>(n, e) = (3233, 17)</p>
+<p>Per eseguire l'operazione privata del nostro esempio servono:</p>
+<p>(n, d) = (3233, 2753)</p>
+<p>Il modulo n è lo stesso nelle due operazioni.</p>
+<p>Cambiano gli esponenti.</p>
+<p>Nelle rappresentazioni reali una chiave privata RSA contiene normalmente anche altri parametri, compresi i fattori primi, utili per eseguire i calcoli in modo efficiente.</p>
+<h3 id="alice-cifra-un-messaggio">9.7 Alice cifra un messaggio</h3>
+<p>I computer rappresentano i dati attraverso numeri.</p>
+<p>Nelle lezioni precedenti abbiamo visto che la lettera A, nella codifica ASCII, corrisponde al valore decimale 65.</p>
+<p>Utilizziamo quindi:</p>
+<p>m = 65</p>
+<p>Nel nostro RSA scolastico il messaggio numerico deve essere compreso tra 0 e n−1.</p>
+<p>La formula di cifratura è:</p>
+<p>c = mᵉ mod n</p>
+<p>Sostituiamo i valori pubblici di Bruno:</p>
+<p>c = 65¹⁷ mod 3233</p>
+<p>Il risultato è:</p>
+<p>c = 2790</p>
+<p>Alice spedisce a Bruno il numero 2790.</p>
+<p>Non ha utilizzato d, p oppure q.</p>
+<p>Ha utilizzato soltanto i parametri pubblici.</p>
+<p>Attenzione: questo esempio rappresenta una singola operazione RSA grezza. Non è un metodo sicuro per cifrare caratteri o documenti reali.</p>
+<h3 id="come-calcolare-65-elevato-alla-diciassettesima">9.8 Come calcolare 65 elevato alla diciassettesima?</h3>
+<p>Non è necessario calcolare l'intera potenza per poi dividerla.</p>
+<p>Possiamo prendere il resto dopo ogni moltiplicazione.</p>
+<p>Poiché 17 = 16 + 1, procediamo per quadrati successivi.</p>
+<table>
+<thead>
+<tr>
+<th>Potenza</th>
+<th>Operazione</th>
+<th style="text-align: right;">Resto modulo 3233</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>65²</td>
+<td>65 × 65</td>
+<td style="text-align: right;">992</td>
+</tr>
+<tr>
+<td>65⁴</td>
+<td>992 × 992</td>
+<td style="text-align: right;">1232</td>
+</tr>
+<tr>
+<td>65⁸</td>
+<td>1232 × 1232</td>
+<td style="text-align: right;">1547</td>
+</tr>
+<tr>
+<td>65¹⁶</td>
+<td>1547 × 1547</td>
+<td style="text-align: right;">789</td>
+</tr>
+<tr>
+<td>65¹⁷</td>
+<td>789 × 65</td>
+<td style="text-align: right;">2790</td>
+</tr>
+</tbody>
+</table>
+<p>Abbiamo utilizzato quattro quadrati e una moltiplicazione finale.</p>
+<p>Invece di lavorare con una potenza enorme, abbiamo conservato soltanto i resti.</p>
+<p>Questo metodo prende il nome di esponenziazione modulare per quadrati successivi.</p>
+<h3 id="bruno-decifra-il-messaggio">9.9 Bruno decifra il messaggio</h3>
+<p>Bruno riceve:</p>
+<p>c = 2790</p>
+<p>Utilizza il proprio esponente privato:</p>
+<p>d = 2753</p>
+<p>La formula di decifratura è:</p>
+<p>m = cᵈ mod n</p>
+<p>Sostituendo i valori:</p>
+<p>m = 2790²⁷⁵³ mod 3233</p>
+<p>Il risultato è:</p>
+<p>m = 65</p>
+<p>Bruno ha recuperato il numero originale.</p>
+<p>Interpretandolo come carattere ASCII, ottiene:</p>
+<p><code>A</code></p>
+<p>Anche la decifratura può essere calcolata utilizzando il metodo dei quadrati successivi.</p>
+<p>Non abbiamo bisogno di scrivere tutte le cifre della potenza 2790²⁷⁵³.</p>
+<h3 id="fermati-e-ragiona">Fermati e ragiona</h3>
+<p>Alice ha elevato il messaggio a una potenza.</p>
+<p>Bruno ha elevato il risultato a un'altra potenza.</p>
+<p>Eppure ha ottenuto nuovamente il numero iniziale.</p>
+<p>Non ha diviso per 17 e non ha calcolato una radice.</p>
+<p>Perché funziona?</p>
+<hr />
+<h2 id="dentro-la-matematica-di-rsa">10. Dentro la matematica di RSA</h2>
+<p>Questa parte approfondisce il motivo per cui le formule funzionano.</p>
+<p>Puoi saltarla al primo passaggio e tornarci dopo avere compreso i ruoli delle due chiavi.</p>
+<h3 id="il-teorema-di-eulero">10.1 Il teorema di Eulero</h3>
+<p>Il teorema di Eulero stabilisce che, se m e n sono coprimi:</p>
+<p>m^φ(n) ≡ 1 (mod n)</p>
+<p>Il simbolo ≡ indica che due quantità hanno lo stesso resto rispetto al modulo considerato.</p>
+<p>Proviamo con numeri piccoli.</p>
+<p>Scegliamo m = 3 e n = 8.</p>
+<p>Abbiamo già calcolato:</p>
+<p>φ(8) = 4</p>
+<p>Quindi:</p>
+<p>3⁴ = 81</p>
+<p>81 mod 8 = 1</p>
+<p>Il risultato conferma il teorema.</p>
+<p>Questo comportamento ci permette di costruire potenze che, dopo la riduzione modulo n, ritornano al valore desiderato.</p>
+<h3 id="perche-cifrare-e-decifrare-restituisce-il-messaggio">10.2 Perché cifrare e decifrare restituisce il messaggio?</h3>
+<p>Alice calcola:</p>
+<p>c = mᵉ mod n</p>
+<p>Bruno calcola:</p>
+<p>cᵈ mod n</p>
+<p>Combinando le due operazioni, otteniamo:</p>
+<p>(mᵉ)ᵈ = mᵉᵈ</p>
+<p>Ricordi come abbiamo costruito d?</p>
+<p>Abbiamo imposto che:</p>
+<p>e × d = 1 + 15 × φ(n)</p>
+<p>Possiamo quindi riscrivere la potenza complessiva come:</p>
+<p>mᵉᵈ = m × (m^φ(n))¹⁵</p>
+<p>Il teorema di Eulero ci dice che, quando m e n sono coprimi, la quantità tra parentesi lascia resto 1.</p>
+<p>Otteniamo quindi, modulo n:</p>
+<p>m × 1¹⁵ = m</p>
+<p>Ecco perché recuperiamo il messaggio originale.</p>
+<p>Gli esponenti non sono stati scelti casualmente e indipendentemente.</p>
+<p>Sono stati costruiti proprio affinché questa relazione matematica sia rispettata.</p>
+<h3 id="e-se-il-messaggio-non-e-coprimo-con-n">10.3 E se il messaggio non è coprimo con n?</h3>
+<p>Il teorema di Eulero, nella forma appena utilizzata, richiede che m e n siano coprimi.</p>
+<p>RSA deve però funzionare anche per gli altri messaggi numerici compresi nell'intervallo previsto.</p>
+<p>Per dimostrarlo consideriamo separatamente i due fattori primi p e q.</p>
+<p>Se il messaggio è divisibile per p, sia il messaggio originale sia il risultato dell'operazione complessiva lasciano resto zero modulo p.</p>
+<p>Se non è divisibile per p, possiamo applicare il piccolo teorema di Fermat, poiché ed−1 è multiplo di p−1.</p>
+<p>In entrambi i casi otteniamo il resto corretto modulo p.</p>
+<p>Lo stesso ragionamento vale per q.</p>
+<p>Il teorema cinese dei resti permette quindi di concludere che le due quantità coincidono modulo n = p × q.</p>
+<p>La decifratura restituisce il messaggio per tutti i valori numerici ammessi.</p>
+<h3 id="come-abbiamo-trovato-d">10.4 Come abbiamo trovato d?</h3>
+<p>Nel nostro esempio abbiamo utilizzato:</p>
+<p>e = 17</p>
+<p>φ(n) = 3120</p>
+<p>Cerchiamo d tale che:</p>
+<p>17 × d ≡ 1 (mod 3120)</p>
+<p>Questo problema prende il nome di calcolo dell'inverso moltiplicativo modulare.</p>
+<p>Possiamo risolverlo attraverso l'algoritmo esteso di Euclide.</p>
+<p>Eseguiamo le divisioni:</p>
+<p>3120 = 183 × 17 + 9</p>
+<p>17 = 1 × 9 + 8</p>
+<p>9 = 1 × 8 + 1</p>
+<p>Ora risaliamo le operazioni:</p>
+<p>1 = 9 − 8</p>
+<p>Poiché 8 = 17 − 9:</p>
+<p>1 = 9 − (17 − 9)</p>
+<p>1 = 2 × 9 − 17</p>
+<p>Sappiamo inoltre che:</p>
+<p>9 = 3120 − 183 × 17</p>
+<p>Sostituendo:</p>
+<p>1 = 2 × (3120 − 183 × 17) − 17</p>
+<p>1 = 2 × 3120 − 367 × 17</p>
+<p>Da questa relazione otteniamo:</p>
+<p>17 × (−367) ≡ 1 (mod 3120)</p>
+<p>Possiamo aggiungere 3120 al valore negativo senza cambiare il resto:</p>
+<p>d = −367 + 3120</p>
+<p>d = 2753</p>
+<p>Abbiamo così ricavato matematicamente l'esponente privato.</p>
+<p>Nelle specifiche RSA la relazione può essere espressa utilizzando la funzione di Carmichael λ(n). Qui utilizziamo φ(n), che fornisce una condizione sufficiente e rende più diretto il collegamento con il teorema di Eulero.</p>
+<h3 id="perche-i-fattori-devono-rimanere-segreti">10.5 Perché i fattori devono rimanere segreti?</h3>
+<p>Eva conosce n ed e.</p>
+<p>Nel nostro esempio conosce:</p>
+<p>n = 3233</p>
+<p>e = 17</p>
+<p>Se riesce a trovare i fattori primi di 3233, ottiene:</p>
+<p>3233 = 61 × 53</p>
+<p>Può quindi calcolare:</p>
+<p>φ(n) = 3120</p>
+<p>E utilizzare lo stesso algoritmo di Euclide per ricavare:</p>
+<p>d = 2753</p>
+<p>A quel punto può eseguire l'operazione privata.</p>
+<p>Questo spiega perché i piccoli numeri utilizzati nel nostro esempio non offrono sicurezza.</p>
+<p>Un vero sistema RSA utilizza moduli enormemente più grandi, generazione casuale sicura e ulteriori accorgimenti di implementazione.</p>
+<h3 id="laboratorio-matematico">10.6 Laboratorio matematico</h3>
+<p>Utilizza i parametri dell'esempio:</p>
+<p>p = 61</p>
+<p>q = 53</p>
+<p>n = 3233</p>
+<p>e = 17</p>
+<p>d = 2753</p>
+<p>Prova a cifrare messaggi numerici differenti.</p>
+<p>Osserva come cambia il cifrato e verifica che la decifratura restituisca il valore iniziale.</p>
+<p>Prova anche il messaggio m = 53, che non è coprimo con n.</p>
+<p>La decifratura restituisce comunque il messaggio?</p>
+<p>Infine, osserva i passaggi dell'esponenziazione modulare.</p>
+<p>Ad ogni iterazione l'algoritmo può:</p>
+<ol>
+<li>Controllare se l'esponente residuo è dispari.</li>
+<li>Moltiplicare l'accumulatore per la base corrente, se necessario.</li>
+<li>Ridurre il risultato modulo n.</li>
+<li>Elevare la base al quadrato e ridurla modulo n.</li>
+<li>Dimezzare l'esponente, scartando il resto.</li>
+</ol>
+<p>Quando l'esponente residuo raggiunge zero, l'accumulatore contiene il risultato.</p>
+<p>Lo stesso algoritmo permette di calcolare sia la cifratura sia la decifratura RSA del nostro esempio.</p>
 <div class="crypto-demo" data-crypto-demo="rsa"><h3>Cifra e decifra, bit per bit</h3><p>Per cifrare usiamo 65¹⁷ mod 3233; per decifrare 2790²⁷⁵³ mod 3233. La stessa procedura di calcolo gestisce entrambi gli esponenti.</p><form><label>Operazione<select name="operation"><option value="encrypt">Cifratura: 65 → 2790</option><option value="decrypt">Decifratura: 2790 → 65</option></select></label><button type="submit">Aggiorna i calcoli</button></form><p class="trace-error" role="alert"></p><div class="crypto-stage"><p>Attiva JavaScript per esplorare i passaggi. I calcoli e le spiegazioni sono riportati anche nel testo della lezione.</p></div><noscript>Puoi seguire l’esempio numerico nel testo anche senza animazione.</noscript></div>
-<h3 id="perche-rsa">Perché il secondo esponente annulla il primo?</h3>
-<p>Decifrando otteniamo <code>cᵈ ≡ (mᵉ)ᵈ ≡ mᵉᵈ (mod n)</code>. Abbiamo scelto ed = 1 + 15φ(n). Per i messaggi coprimi con n, il teorema di Eulero dà <code>m^φ(n) ≡ 1 (mod n)</code>. Quindi <code>mᵉᵈ = m × (m^φ(n))¹⁵ ≡ m × 1 ≡ m</code>. Questa è la relazione che fa tornare 65; non un trucco sulle lettere.</p>
-<p>E per i messaggi non coprimi con n? Si considera separatamente il resto modulo p e modulo q. Modulo ciascun primo, se m è divisibile per quel primo le due espressioni valgono 0; altrimenti si applica il piccolo teorema di Fermat, perché ed−1 è multiplo sia di p−1 sia di q−1. Il risultato coincide quindi con m modulo entrambi i primi e, per il teorema cinese dei resti, coincide modulo il loro prodotto n. Il recupero vale per tutti gli m nell’intervallo previsto.</p>
-<details class="checkpoint"><summary>Fermati e ragiona: perché pubblicare n non equivale a pubblicare p e q?</summary><p>Moltiplicare due primi grandi è efficiente; ritrovare i fattori del loro prodotto, con parametri corretti e i metodi classici noti, è molto più difficile. Conoscere i fattori consente di ricavare φ e d. Questo non costituisce una dimostrazione che ogni possibile attacco a RSA equivalga a fattorizzare.</p></details>
-<h3 id="padding">Perché la formula da sola non protegge un messaggio reale</h3>
-<p>RSA grezzo è deterministico: lo stesso m produce sempre lo stesso c. Se il messaggio può essere soltanto 0 o 1, Eva calcola entrambi i cifrati con la pubblica e riconosce la risposta. Ha anche relazioni algebriche sfruttabili: il prodotto di due cifrati corrisponde al prodotto dei messaggi modulo n. Il solo fatto che d resti segreto non risolve questi problemi.</p>
-<p><strong>OAEP</strong> (Optimal Asymmetric Encryption Padding) prepara il messaggio secondo una codifica che usa un seme casuale, hash e maschere applicate con XOR prima dell’operazione RSA. «Padding» qui non significa soltanto aggiungere zeri: il destinatario deve anche verificare la struttura prevista. Non mostriamo il conto scolastico come se implementasse OAEP. <strong>PSS</strong> (Probabilistic Signature Scheme) è invece una codifica per firme, con verifiche e scopo diversi. Fonte: <a href="https://www.rfc-editor.org/rfc/rfc8017">RFC 8017, schemi RSA</a>.</p>
-</section>
-<section class="callout" aria-labelledby="concetti-da-ricordare"><h2 id="concetti-da-ricordare">Che cosa portare con sé da questa lezione</h2><p>RSA permette a chi conosce la pubblica di proteggere dati che il destinatario recupera con la privata. La pubblica si distribuisce, la privata si custodisce: non dobbiamo consegnare il segreto del destinatario a ogni mittente. Per capire il sistema è essenziale seguire questi ruoli, prima di imparare a svolgere le potenze.</p><p>Per un documento grande, AES protegge il contenuto e RSA può proteggere la chiave AES. Questa divisione del lavoro collega la lezione alla cifratura simmetrica già studiata. La protezione ha senso soltanto se riconosciamo la pubblica del destinatario: cifrare per una chiave non dimostra da solo né chi la possieda né chi abbia scritto il messaggio.</p></section>
-<p class="source-note">Origine: video 10 e 15. <a href="esercizi.html#rsa">Esercizio sui calcoli RSA</a>; <a href="fonti.html#asimmetrica">specifiche e riferimenti</a>.</p></details><section><h2>I concetti da portare con te</h2><p>Pubblica e privata hanno ruoli diversi. I file usano spesso cifratura ibrida. Prima di fidarti del risultato devi sapere di chi è la pubblica.</p></section><p class="source-note">Fonti: <a href="https://www.rfc-editor.org/rfc/rfc7748">X25519</a>, <a href="https://www.rfc-editor.org/rfc/rfc9180">cifratura ibrida HPKE</a>. Il laboratorio usa accordo ECDH su P-256 per mostrare i ruoli con Web Crypto; non è un’implementazione di HPKE.</p></main><script src="crypto-core.js"></script><script src="algoritmi.js"></script><script src="animazioni.js"></script><!-- SCHOOL:BOTTOM:START --><div class="lesson-page-chrome lesson-page-bottom"><nav class="lesson-pagination" aria-label="Navigazione nel percorso"><a class="lesson-neighbor" data-school-link="crittografia-07-hash-mac-password" rel="prev" href="07-hash-mac-password.html"><small>← Precedente</small><span>07 · Password, salt e Argon2id</span></a><a class="lesson-catalog" href="../../index.html?course=crittografia" data-school-catalog="crittografia">Tutte le lezioni<span>12 / 24</span></a><a class="lesson-neighbor" data-school-link="crittografia-09-diffie-hellman-tls" rel="next" href="09-diffie-hellman-tls.html"><small>Successiva →</small><span>09 · TLS e accordo di chiave · Come nasce una connessione protetta al sito?</span></a></nav><p class="lesson-credits">Le fonti e i riferimenti sono indicati nelle introduzioni ai percorsi e nei singoli materiali.</p></div><script src="../../lesson-page.js"></script><!-- SCHOOL:BOTTOM:END --></body></html>
+<hr />
+<h2 id="perche-la-formula-matematica-da-sola-non-basta">11. Perché la formula matematica da sola non basta</h2>
+<p>Abbiamo costruito un sistema che permette di cifrare e decifrare numeri.</p>
+<p>Potremmo quindi utilizzare direttamente:</p>
+<p>c = mᵉ mod n</p>
+<p>per proteggere i nostri documenti?</p>
+<p>No.</p>
+<p>La formula rappresenta il nucleo matematico di RSA, ma non costituisce da sola uno schema di cifratura sicuro.</p>
+<h3 id="lo-stesso-messaggio-produce-sempre-lo-stesso-risultato">11.1 Lo stesso messaggio produce sempre lo stesso risultato</h3>
+<p>Supponiamo che Alice debba comunicare una risposta molto semplice.</p>
+<p>0 significa NO.</p>
+<p>1 significa SÌ.</p>
+<p>Eva conosce la chiave pubblica di Bruno.</p>
+<p>Può quindi calcolare da sola quale cifrato corrisponde a ciascuna risposta.</p>
+<p>Quando intercetta il messaggio, le basta confrontare il risultato.</p>
+<p>Non ha bisogno della privata.</p>
+<p>Non ha bisogno di fattorizzare il modulo.</p>
+<p>Ha sfruttato una proprietà del meccanismo: cifrare due volte lo stesso messaggio produce sempre lo stesso risultato.</p>
+<p>Un sistema con questa caratteristica si chiama deterministico.</p>
+<p>RSA grezzo presenta inoltre relazioni algebriche tra messaggi e cifrati che possono essere sfruttate per manipolare i dati.</p>
+<h3 id="rsa-oaep">11.2 RSA-OAEP</h3>
+<p>Per utilizzare RSA nella cifratura reale abbiamo bisogno di uno schema completo.</p>
+<p>Riprendiamo RSA-OAEP, dove OAEP significa Optimal Asymmetric Encryption Padding.</p>
+<p>Prima dell'operazione RSA, il messaggio viene preparato attraverso una codifica che utilizza casualità e funzioni hash.</p>
+<p>Questa preparazione fa sì che due cifrature dello stesso messaggio possano produrre risultati differenti.</p>
+<p>Il destinatario deve inoltre verificare che i dati recuperati rispettino la struttura prevista.</p>
+<p>OAEP non consiste semplicemente nell'aggiungere qualche byte o qualche zero al messaggio.</p>
+<p>È uno schema preciso, definito da una specifica.</p>
+<h3 id="quanto-possiamo-cifrare-con-rsa">11.3 Quanto possiamo cifrare con RSA?</h3>
+<p>Anche utilizzando chiavi RSA grandi, la quantità di dati che possiamo proteggere in una singola operazione è limitata.</p>
+<p>Ad esempio, con un modulo RSA da 2048 bit e OAEP configurato con SHA-256, il messaggio può occupare al massimo 190 byte.</p>
+<p>Una chiave AES-256 occupa 32 byte.</p>
+<p>Un documento potrebbe occupare milioni di byte.</p>
+<p>Questo rende ancora più evidente perché utilizziamo la cifratura ibrida.</p>
+<p>RSA può proteggere la piccola chiave.</p>
+<p>AES protegge il grande documento.</p>
+<h3 id="una-regola-importante">Una regola importante</h3>
+<p>Gli esempi matematici servono a comprendere gli algoritmi.</p>
+<p>Nelle applicazioni reali dobbiamo utilizzare librerie crittografiche affidabili e schemi standardizzati, senza inventare autonomamente formati, padding o algoritmi di cifratura.</p>
+<hr />
+<h2 id="rsa-e-la-crittografia-asimmetrica-moderna">12. RSA e la crittografia asimmetrica moderna</h2>
+<p>RSA non è l'unico algoritmo a chiave pubblica.</p>
+<p>La crittografia asimmetrica comprende meccanismi differenti, progettati per risolvere problemi differenti.</p>
+<table>
+<thead>
+<tr>
+<th>Problema</th>
+<th>Esempi di strumenti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cifrare per un destinatario</td>
+<td>RSA-OAEP</td>
+</tr>
+<tr>
+<td>Stabilire un segreto comune</td>
+<td>Diffie-Hellman, X25519</td>
+</tr>
+<tr>
+<td>Incapsulare un segreto</td>
+<td>ML-KEM</td>
+</tr>
+<tr>
+<td>Firmare un documento</td>
+<td>RSA-PSS, Ed25519, ECDSA</td>
+</tr>
+</tbody>
+</table>
+<p>Non tutti gli algoritmi asimmetrici permettono di cifrare direttamente un messaggio.</p>
+<p>Alcuni permettono di stabilire un segreto comune. Altri permettono di creare firme verificabili pubblicamente.</p>
+<p>Esistono inoltre costruzioni moderne di cifratura ibrida, come HPKE, che combinano un meccanismo per ottenere un segreto, una funzione di derivazione delle chiavi e una cifratura autenticata.</p>
+<p>Non è necessario memorizzare questi nomi adesso.</p>
+<p>È più importante imparare a distinguere i problemi che ciascuno strumento affronta.</p>
+<h3 id="unaltra-applicazione-la-blockchain">Un'altra applicazione: la blockchain</h3>
+<p>Finora abbiamo utilizzato la crittografia per impedire a Eva di leggere un documento.</p>
+<p>Ma immaginiamo un problema completamente diverso.</p>
+<p>Alice vuole trasferire una risorsa digitale a Bruno. Non vuole necessariamente nascondere l'operazione. Vuole invece che chiunque possa verificare che sia stata autorizzata attraverso la sua chiave, senza che qualcun altro possa effettuare lo stesso trasferimento al suo posto.</p>
+<p>Come possiamo ottenere questo risultato?</p>
+<p>Ritroviamo alcuni degli strumenti che abbiamo incontrato in questo corso.</p>
+<p>Una blockchain è una struttura in cui le informazioni sono organizzate in blocchi collegati attraverso impronte crittografiche.</p>
+<p>In molte blockchain pubbliche, come quella di Bitcoin, le transazioni sono visibili e possono essere verificate dai partecipanti alla rete.</p>
+<p>Ma se tutti possono vedere le transazioni, come impedire a Eva di spendere le risorse controllate da Alice?</p>
+<p>Alice dispone di una coppia di chiavi.</p>
+<p>Quando vuole effettuare una transazione, utilizza la propria chiave privata per produrre una firma digitale.</p>
+<p>Gli altri partecipanti alla rete possono verificare la firma utilizzando la chiave pubblica corrispondente, senza conoscere la privata di Alice.</p>
+<p>La rete verifica inoltre che la transazione rispetti le regole del sistema.</p>
+<p>Osserva come cambia il ruolo della crittografia asimmetrica.</p>
+<p>Nel nostro esempio RSA, Alice utilizzava la pubblica di Bruno per proteggere un segreto destinato a lui.</p>
+<p>Nell'esempio della blockchain, Alice utilizza la propria privata per firmare una transazione che altri potranno verificare.</p>
+<p>Non sta necessariamente nascondendo un messaggio.</p>
+<p>Sta producendo una prova crittografica verificabile.</p>
+<h3 id="quali-strumenti-ritroviamo-nella-blockchain">Quali strumenti ritroviamo nella blockchain?</h3>
+<table>
+<thead>
+<tr>
+<th>Problema</th>
+<th>Strumento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Calcolare un'impronta dei dati</td>
+<td>Funzioni hash</td>
+</tr>
+<tr>
+<td>Collegare i blocchi e rendere rilevabili le modifiche</td>
+<td>Funzioni hash</td>
+</tr>
+<tr>
+<td>Controllare una risorsa digitale</td>
+<td>Chiavi private e regole del protocollo</td>
+</tr>
+<tr>
+<td>Firmare una transazione</td>
+<td>Firme digitali</td>
+</tr>
+<tr>
+<td>Verificare una firma senza conoscere il segreto</td>
+<td>Chiavi pubbliche</td>
+</tr>
+<tr>
+<td>Concordare lo stato del registro</td>
+<td>Meccanismi di consenso</td>
+</tr>
+</tbody>
+</table>
+<p>Le funzioni hash ci riportano alla lezione precedente.</p>
+<p>Le coppie di chiavi ci riportano a questa lezione.</p>
+<p>Le firme digitali saranno invece l'argomento della lezione 10.</p>
+<p>Bitcoin, ad esempio, utilizza SHA-256 e schemi di firma basati su curve ellittiche, tra cui ECDSA e le firme di Schnorr. Non è necessario utilizzare RSA per costruire una blockchain.</p>
+<h3 id="blockchain-significa-che-i-dati-sono-cifrati">Blockchain significa che i dati sono cifrati?</h3>
+<p>No.</p>
+<p>È importante distinguere la crittografia dalla cifratura.</p>
+<p>La cifratura è uno degli strumenti della crittografia, ma non è l'unico.</p>
+<p>Una blockchain pubblica può contenere informazioni leggibili da tutti e utilizzare comunque meccanismi crittografici per verificare le transazioni e rendere rilevabili le alterazioni.</p>
+<p>Le firme non nascondono i dati e non dimostrano automaticamente l'identità anagrafica di chi controlla una chiave.</p>
+<p>Gli hash, inoltre, non rendono da soli immutabile un registro: entrano in gioco anche le regole del protocollo e i meccanismi di consenso della rete.</p>
+<p>La blockchain è quindi un esempio interessante di come strumenti crittografici differenti possano essere combinati per affrontare un problema che non riguarda necessariamente la riservatezza.</p>
+<h3 id="una-nota-storica">Una nota storica</h3>
+<p>Il nome RSA deriva dai cognomi di Ron Rivest, Adi Shamir e Leonard Adleman, che descrissero il loro algoritmo nel 1977, pubblicandolo scientificamente nel 1978.</p>
+<p>Alcuni anni prima, nell'ambito di ricerche riservate presso il GCHQ britannico, James Ellis aveva formulato l'idea di una cifratura a chiave pubblicabile e Clifford Cocks aveva individuato una costruzione matematica sostanzialmente equivalente a RSA nel 1973.</p>
+<p>Questi risultati rimasero segreti per molti anni.</p>
+<p>La crittografia a chiave pubblica ha rappresentato un cambiamento fondamentale: non era più necessario affrontare ogni problema di comunicazione riservata partendo da un segreto già condiviso.</p>
+<hr />
+<h2 id="verifica-la-comprensione">13. Verifica la comprensione</h2>
+<h3 id="esercizio-1-quale-chiave">Esercizio 1 – Quale chiave?</h3>
+<p>Alice vuole inviare un documento riservato a Bruno.</p>
+<p>Quale chiave deve utilizzare?</p>
+<p>Quale chiave deve utilizzare Bruno per recuperare il documento?</p>
+<p>Alice deve conoscere la privata di Bruno?</p>
+<h3 id="esercizio-2-tre-destinatari">Esercizio 2 – Tre destinatari</h3>
+<p>Alice vuole inviare lo stesso documento riservato a Bruno, Carlo e Diana.</p>
+<p>Ognuno possiede una propria coppia di chiavi.</p>
+<p>È necessario cifrare tre volte l'intero documento?</p>
+<p>Suggerimento: pensa alla possibilità di proteggere la stessa chiave AES separatamente per ciascun destinatario.</p>
+<h3 id="esercizio-3-la-pubblica-finisce-online">Esercizio 3 – La pubblica finisce online</h3>
+<p>Bruno scopre che la propria chiave pubblica è stata pubblicata su Internet.</p>
+<p>Deve generare immediatamente una nuova coppia di chiavi?</p>
+<p>Che cosa cambierebbe se fosse stata pubblicata la privata?</p>
+<h3 id="esercizio-4-un-documento-modificato">Esercizio 4 – Un documento modificato</h3>
+<p>Eva cambia un byte del documento cifrato con AES-GCM.</p>
+<p>Bruno riesce comunque a recuperare la chiave AES attraverso RSA.</p>
+<p>Dovrebbe accettare il documento?</p>
+<p>Quale meccanismo gli permette di rilevare il problema?</p>
+<h3 id="esercizio-5-il-mittente-sconosciuto">Esercizio 5 – Il mittente sconosciuto</h3>
+<p>Bruno riceve un documento cifrato correttamente per lui.</p>
+<p>Riesce a recuperarlo senza errori.</p>
+<p>Può concludere che sia stato scritto da Alice?</p>
+<p>Motiva la risposta.</p>
+<h3 id="esercizio-6-il-calcolo">Esercizio 6 – Il calcolo</h3>
+<p>Utilizza i seguenti numeri primi:</p>
+<p>p = 7</p>
+<p>q = 11</p>
+<p>Calcola n e φ(n).</p>
+<p>Scegli e = 7.</p>
+<p>Trova un valore d tale che:</p>
+<p>(e × d) mod φ(n) = 1</p>
+<p>Utilizza la pubblica per cifrare il messaggio numerico m = 2.</p>
+<p>Utilizza la privata per recuperarlo.</p>
+<h3 id="confronta-il-tuo-ragionamento">Confronta il tuo ragionamento</h3>
+<p><strong>Esercizio 1.</strong> Alice utilizza la pubblica autentica di Bruno. Bruno utilizza la propria privata. Alice non deve conoscere la privata.</p>
+<p><strong>Esercizio 2.</strong> È possibile cifrare il documento una sola volta con AES e proteggere separatamente la chiave AES per ciascuno dei tre destinatari.</p>
+<p><strong>Esercizio 3.</strong> La pubblicazione della pubblica non costituisce da sola una compromissione. La divulgazione della privata, invece, richiede una risposta di sicurezza, inclusa la sostituzione della chiave e la valutazione dei dati esposti.</p>
+<p><strong>Esercizio 4.</strong> Bruno deve rifiutare il documento se la verifica di AES-GCM fallisce.</p>
+<p><strong>Esercizio 5.</strong> No. Chiunque possieda la pubblica di Bruno può costruire un messaggio cifrato per lui. Per verificare la provenienza servirà un meccanismo ulteriore, come la firma digitale.</p>
+<p><strong>Esercizio 6.</strong> Si ottiene n = 77, φ(n) = 60 e d = 43, perché 7 × 43 = 301, che diviso per 60 lascia resto 1. Il messaggio 2 viene trasformato in 51. Calcolando 51⁴³ mod 77 si recupera 2.</p>
+<hr />
+<h2 id="i-concetti-da-portare-con-te">14. I concetti da portare con te</h2>
+<table>
+<thead>
+<tr>
+<th>Concetto</th>
+<th>Significato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Crittografia simmetrica</td>
+<td>Utilizza un segreto comune</td>
+</tr>
+<tr>
+<td>Crittografia asimmetrica</td>
+<td>Utilizza chiavi pubbliche e private con ruoli differenti</td>
+</tr>
+<tr>
+<td>Chiave pubblica</td>
+<td>Può essere distribuita</td>
+</tr>
+<tr>
+<td>Chiave privata</td>
+<td>Deve essere custodita</td>
+</tr>
+<tr>
+<td>RSA</td>
+<td>Realizza operazioni asimmetriche attraverso relazioni matematiche</td>
+</tr>
+<tr>
+<td>Cifratura ibrida</td>
+<td>Combina strumenti simmetrici e asimmetrici</td>
+</tr>
+<tr>
+<td>RSA-OAEP</td>
+<td>Schema di cifratura a chiave pubblica basato su RSA</td>
+</tr>
+<tr>
+<td>Autenticazione</td>
+<td>Permette di verificare la provenienza o l'identità secondo il meccanismo utilizzato</td>
+</tr>
+</tbody>
+</table>
+<p>La crittografia asimmetrica non sostituisce AES.</p>
+<p>Permette di affrontare problemi che AES, utilizzato da solo, non può risolvere.</p>
+<p>La cifratura ibrida combina la capacità di proteggere un segreto per un destinatario con l'efficienza della crittografia simmetrica.</p>
+<p>Ma abbiamo anche scoperto un nuovo problema: dobbiamo sapere a chi appartiene la chiave pubblica che stiamo utilizzando.</p>
+<hr />
+<h2 id="nella-prossima-lezione">Nella prossima lezione</h2>
+<p>Finora Alice ha generato una chiave AES e ha trovato un modo per consegnarla in forma protetta a Bruno.</p>
+<p>Esiste anche un'altra possibilità.</p>
+<p>Alice e Bruno potrebbero riuscire a calcolare separatamente lo stesso segreto, senza che nessuno dei due debba spedire quel segreto all'altro.</p>
+<p>Come è possibile?</p>
+<p>E come possono farlo mentre Eva osserva tutto quello che attraversa la rete?</p>
+<p>Nella lezione 09 studieremo Diffie-Hellman e vedremo come il principio dell'accordo di chiave contribuisce a stabilire le connessioni HTTPS che utilizziamo ogni giorno.</p>
+<hr />
+<h2 id="fonti-e-approfondimenti">Fonti e approfondimenti</h2>
+<ul>
+<li>RFC 8017 – PKCS #1: RSA Cryptography Specifications.</li>
+<li>RFC 9180 – Hybrid Public Key Encryption (HPKE).</li>
+<li>GnuPG – GNU Privacy Guard, documentazione ufficiale.</li>
+<li>GCHQ – Profilo storico di James Ellis e delle ricerche sulla crittografia a chiave pubblica.</li>
+<li>Rivest, Shamir e Adleman – A Method for Obtaining Digital Signatures and Public-Key Cryptosystems, 1978.</li>
+<li>Satoshi Nakamoto – Bitcoin: A Peer-to-Peer Electronic Cash System, 2008.</li>
+<li>Bitcoin Improvement Proposal 340 – Schnorr Signatures for secp256k1.</li>
+</ul>
+</main><script src="crypto-core.js"></script><script src="algoritmi.js"></script><script src="animazioni.js"></script><!-- SCHOOL:BOTTOM:START --><div class="lesson-page-chrome lesson-page-bottom"><nav class="lesson-pagination" aria-label="Navigazione nel percorso"><a class="lesson-neighbor" data-school-link="crittografia-07-hash-mac-password" rel="prev" href="07-hash-mac-password.html"><small>← Precedente</small><span>07 · Password, salt e Argon2id</span></a><a class="lesson-catalog" href="../../index.html?course=crittografia" data-school-catalog="crittografia">Tutte le lezioni<span>12 / 24</span></a><a class="lesson-neighbor" data-school-link="crittografia-09-diffie-hellman-tls" rel="next" href="09-diffie-hellman-tls.html"><small>Successiva →</small><span>09 · TLS e accordo di chiave · Come nasce una connessione protetta al sito?</span></a></nav><p class="lesson-credits">Le fonti e i riferimenti sono indicati nelle introduzioni ai percorsi e nei singoli materiali.</p></div><script src="../../lesson-page.js"></script><!-- SCHOOL:BOTTOM:END --></body></html>
