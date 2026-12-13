@@ -1453,28 +1453,28 @@ window.schoolCatalog = {
     {
       "id": "routing-07-dinamico-dijkstra",
       "course": "routing",
-      "title": "07 · Routing dinamico e algoritmo di Dijkstra",
+      "title": "07 · Teoria dei grafi: Dijkstra e Bellman-Ford",
       "kind": "lesson",
       "path": "materials/routing/07-dinamico-dijkstra.html",
-      "description": "Come fanno i router a conoscere i cambiamenti della rete e a scegliere automaticamente il percorso migliore?",
+      "description": "Come si trova il percorso meno costoso? Confronta due algoritmi passo dopo passo.",
       "chapter": "routing-03"
     },
     {
       "id": "routing-08-ospf",
       "course": "routing",
-      "title": "08 · Come OSPF aggiorna le rotte",
+      "title": "08 · Routing dinamico: Distance Vector e Link State",
       "kind": "lesson",
       "path": "materials/routing/08-ospf.html",
-      "description": "Segui il cambiamento di un collegamento fino al nuovo percorso.",
+      "description": "Segui quattro router mentre imparano le distanze, costruiscono mappe e reagiscono a un guasto.",
       "chapter": "routing-03"
     },
     {
       "id": "routing-09-rip-eigrp-isis",
       "course": "routing",
-      "title": "09 · RIP e il confronto con OSPF",
+      "title": "09 · Protocolli di routing: RIP e OSPF",
       "kind": "lesson",
       "path": "materials/routing/09-rip-eigrp-isis.html",
-      "description": "Impara una distanza dai vicini e confronta il risultato con quello ottenuto usando una mappa.",
+      "description": "Confronta salti e costi sulla stessa rete di dodici router, prima e dopo un guasto.",
       "chapter": "routing-03"
     },
     {

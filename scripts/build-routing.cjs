@@ -13,7 +13,7 @@ function page(file, title, lead, body, kind = 'lesson', scripts = '') {
   fs.writeFileSync(path.join(folder, file), `<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(lead)}"><meta name="school-kind" content="${kind}">
-<link rel="stylesheet" href="../../reader.css"><link rel="stylesheet" href="routing.css"></head>
+<link rel="stylesheet" href="../../reader.css"><link rel="stylesheet" href="routing.css">${file.startsWith('07-') ? '<link rel="stylesheet" href="graph-lab.css">' : ''}</head>
 <body><main class="reading routing-reading">
 <p class="eyebrow">ROUTING · DALLE RETI AI PERCORSI</p><h1>${escape(title)}</h1><p class="lead">${escape(lead)}</p>
 ${body}
@@ -95,9 +95,9 @@ page('mappa.html', 'Routing', 'Come fa un pacchetto a raggiungere un computer in
 const labLinks = [
   ['packet','04-pacchetto.html','Il viaggio del pacchetto'],
   ['prefix','05-tabella.html','La scelta del prefisso'],
-  ['spf','07-dinamico-dijkstra.html','Il calcolo di Dijkstra'],
+  ['spf','07-dinamico-dijkstra.html','Dijkstra e Bellman-Ford'],
   ['failure','08-ospf.html','Le rotte dopo un guasto'],
-  ['rip','09-rip-eigrp-isis.html','Imparare le distanze dai vicini']
+  ['rip','09-rip-eigrp-isis.html','RIP e OSPF a confronto']
 ];
 page('laboratorio.html', 'Laboratorio · Come si scelgono le rotte',
   'Riprendi gli esperimenti delle lezioni oppure confrontali sulla stessa rete.', `

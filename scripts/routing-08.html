@@ -1,0 +1,180 @@
+<h2>1. Dai grafi alle reti informatiche</h2>
+<p>Ritroviamo la rete di PC1 e PC4. I quattro router sono nodi, i collegamenti sono archi percorribili in entrambi i versi. Per ora contiamo solo il costo dei tratti fra router.</p>
+<div data-routing-diagram="network-costs"></div>
+<p>Tu vedi il disegno intero. All’accensione R1 vede le proprie connessioni con R2 e R3. Come può sapere che da R3 si arriva a R4 con costo 2?</p>
+<h2>2. Quattro memorie indipendenti</h2>
+<p>Ogni router decide in base alla propria memoria. Prima riceve informazioni, poi calcola e confronta i costi, infine registra in tabella l’uscita scelta. Ecco cosa conosce ciascuno dei propri collegamenti all’inizio.</p>
+<div class="packet-fields"><div><strong>Memoria di R1</strong><br>R2 (3), R3 (2)</div><div><strong>Memoria di R2</strong><br>R1 (3), R4 (3)</div><div><strong>Memoria di R3</strong><br>R1 (2), R4 (2)</div><div><strong>Memoria di R4</strong><br>R2 (3), R3 (2)</div></div>
+<h2>3. Distance Vector e Bellman-Ford distribuito</h2>
+<p>Nella lezione 07 una sola memoria conteneva tutte le distanze e potevamo scorrere ogni arco. Qui un vicino comunica un elenco di distanze, una per destinazione. Questo elenco è il suo <strong>vettore</strong>. Ciascun router applica localmente la regola di Bellman-Ford.</p>
+<p class="callout">R3 annuncia «raggiungo R4 con costo 2». R1 aggiunge il proprio costo per arrivare a R3 e ottiene 2 + 2 = 4. Via R2 spenderebbe 3 + 3 = 6. In tabella salva 4 e R3 come prossimo salto.</p>
+<p>Il <strong>prossimo salto</strong> (next hop) è il primo vicino da usare. Il predecessore è l’ultimo nodo prima dell’arrivo. Su A → B → C → D sono rispettivamente B e C. Ad A basta conoscere B per inoltrare il pacchetto.</p>
+<h2>4. Segui gli annunci dei vicini</h2>
+<p>Parti dalla colonna R4. Solo R4 parte da zero verso se stesso. Al primo turno R2 e R3 scoprono quanto distano da R4. Al secondo turno tocca a R1. Ogni turno usa i messaggi del turno precedente. Nelle reti reali gli aggiornamenti possono arrivare in istanti diversi.</p>
+<section class="lab-panel" id="dv" data-distributed="dv"><h3>Distance Vector · memoria e annunci</h3></section>
+<h2 id="sezione-20">5. Link State e la mappa dei collegamenti</h2>
+<p>Ogni router descrive i propri collegamenti. Con il flooding controllato inoltra ai vicini le descrizioni nuove, scartando le copie già viste. Raccoglie gli annunci in un archivio locale e ricostruisce la topologia, cioè la mappa dei nodi e dei collegamenti.</p>
+<p>Ora partono <strong>quattro esecuzioni indipendenti di Dijkstra</strong>. R1 parte da R1, R2 da R2, R3 da R3 e R4 da R4. Anche quando le mappe concordano, le tabelle dipendono dalla sorgente.</p>
+<h2>6. Segui la costruzione delle mappe</h2>
+<p>Cambia router durante lo stesso passo. Per seguire un guasto o una variazione del costo, ripetiamo la diffusione di tutte le descrizioni. In una rete reale può bastare aggiornare quelle cambiate. Dopo la diffusione, segui i predecessori a ritroso dalla destinazione e leggi il percorso in avanti. Il secondo nodo è l’uscita da registrare.</p>
+<section class="lab-panel" id="ls" data-distributed="ls"><h3>Link State · dalla mappa alla tabella</h3></section>
+<h2>7. Dalla distanza alla tabella di routing</h2>
+<p>Dijkstra ha stabilito che, per raggiungere R4 da R1, il percorso meno costoso passa attraverso R3.</p>
+<p>Ma un router non inoltra i pacchetti consultando ogni volta tutti i collegamenti del grafo.</p>
+<p>Il risultato del calcolo viene utilizzato per ricavare le rotte verso le reti raggiungibili.</p>
+<p>Sappiamo che R4 è collegato alla rete di PC4:</p>
+<p><code>192.168.4.0/24</code></p>
+<p>Supponiamo che anche questa rete venga annunciata attraverso il protocollo di routing.</p>
+<p>R1 può quindi apprendere una rotta di questo tipo:</p>
+<table><thead><tr><th scope="col">Destinazione</th><th scope="col">Next hop</th><th scope="col">Costo</th><th scope="col">Interfaccia</th></tr></thead><tbody>
+<tr><td><code>192.168.4.0/24</code></td><td><code>10.0.13.2</code> (R3)</td><td>4</td><td>Verso R3</td></tr>
+</tbody></table>
+<p>Il costo numerico utilizzato nell'esercizio rappresenta quello dei collegamenti fra router. Eventuali costi aggiuntivi per raggiungere la LAN sono stati omessi per semplicità, perché non modificano il confronto fra i due percorsi.</p>
+<p>Quando arriva a R1 un pacchetto destinato a <code>192.168.4.10</code>, R1 consulta la tabella di inoltro e lo invia a R3.</p>
+<p>R3, a sua volta, consulta la propria tabella e inoltra il pacchetto a R4.</p>
+<h2 id="esperimento-visuale">8. Che cosa cambia dopo un guasto?</h2>
+<div data-routing-diagram="network-rerouted"></div>
+<p>Interrompi R3–R4. R3 perde l’uscita diretta. Con Distance Vector rivede la distanza e avvisa i vicini. Con Link State gli estremi diffondono la modifica, ciascun router aggiorna la mappa e ricalcola. R1 passa da R3 (4) a R2 (6).</p>
+<p>Prova anche ad aumentare da 2 a 5 il costo di R3–R4. Il collegamento funziona ancora, ma 2 + 5 = 7 supera 6. Nei due simulatori scegli lo stesso scenario per seguire il cambiamento a partire dalla rete stabile.</p>
+<p><a href="#dv">Ripeti con Distance Vector</a> · <a href="#ls">Ripeti con Link State</a></p>
+<h2>9. Convergenza</h2>
+<p>Quando si verifica un cambiamento, i router non aggiornano necessariamente le proprie informazioni nello stesso istante.</p>
+<p>Alcuni potrebbero aver già ricevuto i nuovi aggiornamenti, mentre altri utilizzano ancora informazioni precedenti.</p>
+<p>Durante questa fase possono verificarsi perdite di pacchetti, percorsi non più validi o cicli temporanei.</p>
+<p>Il processo attraverso il quale i router aggiornano le proprie informazioni e stabilizzano le decisioni di instradamento prende il nome di <strong>convergenza</strong>.</p>
+<p>Il <strong>tempo di convergenza</strong> è il tempo necessario affinché, dopo un cambiamento, il sistema di routing raggiunga una situazione stabile.</p>
+<p>Anche nel Link State possono comparire cicli di inoltro temporanei (loop). Se R3 ha già scelto R1 come via alternativa verso R4 mentre R1 invia ancora a R3, il pacchetto rimbalza fra i due.</p>
+<h2>10. Loop e conteggio verso infinito</h2>
+<p>Uno dei problemi storici dei protocolli Distance Vector è il <strong>count-to-infinity</strong>, cioè il conteggio verso infinito.</p>
+<p>Il problema nasce quando, dopo un guasto, un router utilizza informazioni non aggiornate ricevute da un vicino e conclude erroneamente che una destinazione sia ancora raggiungibile.</p>
+<p>Consideriamo un esempio semplificato.</p>
+<div data-routing-diagram="distance-vector-loop"></div>
+<p>R2 è direttamente collegato alla rete X. R1 conosce la rete X perché R2 gliela ha annunciata.</p>
+<p>Supponiamo che il collegamento R1–R2 abbia costo 1 e che R2 consideri X direttamente raggiungibile con costo 0.</p>
+<p>Inizialmente:</p>
+<table>
+<thead>
+<tr>
+<th>Router</th>
+<th style="text-align: right;">Distanza verso X</th>
+<th>Next hop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R2</td>
+<td style="text-align: right;">0</td>
+<td>Diretto</td>
+</tr>
+<tr>
+<td>R1</td>
+<td style="text-align: right;">1</td>
+<td>R2</td>
+</tr>
+</tbody>
+</table>
+<p>Ora la rete X diventa irraggiungibile da R2.</p>
+<p>R2 deve eliminare la vecchia informazione, ma potrebbe ricevere da R1 un annuncio non ancora aggiornato secondo cui X è raggiungibile con costo 1.</p>
+<p>Se non esistessero meccanismi di protezione, R2 potrebbe concludere erroneamente di poter raggiungere X attraverso R1:</p>
+<p><code>1 + 1 = 2</code></p>
+<p>R1, a sua volta, potrebbe apprendere da R2 una distanza pari a 2 e aggiornarla a 3.</p>
+<p>I due router potrebbero quindi continuare ad aumentare le distanze:</p>
+<p><code>1 → 2 → 3 → 4 → 5 ...</code></p>
+<p>Pur non esistendo più un percorso valido verso X, continuerebbero temporaneamente ad annunciarsi informazioni errate.</p>
+<p>Il problema non è soltanto l'aumento dei numeri: i pacchetti potrebbero essere inoltrati da R1 a R2 e da R2 nuovamente a R1, creando un <strong>routing loop</strong>, cioè un ciclo di instradamento.</p>
+<h3 id="come-si-limita-il-problema">Come si limita il problema?</h3>
+<p>I protocolli Distance Vector utilizzano diversi accorgimenti.</p>
+<ul><li>Evita di ripetere una rotta al vicino da cui l’hai appresa (<strong>Split Horizon</strong>).</li>
+<li>Annunciala a quel vicino come irraggiungibile (<strong>Poison Reverse</strong>).</li>
+<li>Quando perdi la rotta, segnala ai vicini che è irraggiungibile (<strong>Route Poisoning</strong>).</li></ul>
+<p>Questi meccanismi riducono il rischio e la durata di alcuni problemi, ma non eliminano necessariamente ogni possibile ciclo temporaneo.</p>
+<p>Qui il costo per attraversare il collegamento è positivo. Il loop riguarda i prossimi salti incoerenti, il conteggio verso infinito riguarda le stime che aumentano. Nel ciclo negativo della lezione 07 il costo reale diminuiva a ogni giro.</p>
+<h2>11. Routing e forwarding</h2>
+<p>Il <strong>routing</strong> comprende i meccanismi che permettono di apprendere, calcolare, selezionare e aggiornare le informazioni sui percorsi.</p>
+<p>Il <strong>forwarding</strong> è invece l'operazione con cui un router inoltra un singolo pacchetto utilizzando le informazioni disponibili.</p>
+<p>Riprendi la rotta della sezione 7 prima del guasto.</p>
+<p>Quando R1 riceve un pacchetto destinato a <code>192.168.4.10</code>, consulta la tabella di inoltro e lo consegna a R3.</p>
+<p><strong>Non esegue Dijkstra per ogni pacchetto.</strong></p>
+<p>Dijkstra viene eseguito quando è necessario calcolare o ricalcolare i percorsi. Il forwarding utilizza le rotte già disponibili.</p>
+<h2>12. Due metodi, stessi costi</h2>
+<table>
+<thead>
+<tr>
+<th>Caratteristica</th>
+<th>Distance Vector</th>
+<th>Link State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Informazioni diffuse</td>
+<td>Destinazioni e distanze</td>
+<td>Stato dei collegamenti</td>
+</tr>
+<tr>
+<td>Conoscenza della topologia</td>
+<td>Non richiede la mappa completa</td>
+<td>Permette di costruire la mappa della rete</td>
+</tr>
+<tr>
+<td>Calcolo delle rotte</td>
+<td>Informazioni ricevute dai vicini</td>
+<td>Calcolo sulla topologia conosciuta</td>
+</tr>
+<tr>
+<td>Algoritmo di riferimento</td>
+<td>Bellman-Ford</td>
+<td>Dijkstra</td>
+</tr>
+<tr><td>Prossimo salto</td><td>Vicino con la somma minima</td><td>Primo passo del percorso ricostruito</td></tr>
+<tr><td>Guasto e convergenza</td><td>Nuove distanze di vicino in vicino, possibili aumenti successivi</td><td>Diffusione del cambiamento e ricalcolo locale, possibili disallineamenti</td></tr>
+<tr><td>Risorse</td><td>Vettori e confronti per destinazione</td><td>Memoria per la mappa e lavoro per ricalcolare i percorsi</td></tr>
+</tbody></table>
+<h2>13. Esercizi di verifica</h2>
+<h3 id="esercizio-3-distance-vector">Esercizio 1 — Distance Vector</h3>
+<p>R1 possiede due vicini, R2 e R3.</p>
+<p>Per raggiungere R2 il costo è 3; per raggiungere R3 il costo è 2.</p>
+<p>R2 annuncia una distanza pari a 4 verso una certa rete X, mentre R3 annuncia una distanza pari a 6.</p>
+<p>Calcolare il costo totale dei due percorsi e stabilire quale vicino R1 dovrebbe utilizzare.</p>
+<h3 id="esercizio-4-link-state">Esercizio 2 — Link State</h3>
+<p>R1 conosce soltanto i collegamenti diretti con R2 e R3. Attraverso un protocollo Link State riceve anche le informazioni sui collegamenti R2–R4 e R3–R4.</p>
+<p>Spiegare perché queste informazioni permettono a R1 di calcolare autonomamente i percorsi verso R4.</p>
+<h3 id="esercizio-5-count-to-infinity">Esercizio 3 — Count-to-Infinity</h3>
+<p>Una rete diventa irraggiungibile, ma due router continuano temporaneamente ad annunciarsi a vicenda informazioni che la indicano come raggiungibile.</p>
+<p>Spiegare perché possono formarsi cicli e quale problema risolvono meccanismi come Split Horizon e Poison Reverse.</p>
+<h3 id="esercizio-6-routing-e-forwarding">Esercizio 4 — Routing e forwarding</h3>
+<p>Un router ha già calcolato una rotta verso <code>192.168.4.0/24</code> attraverso R3.</p>
+<p>Quando riceve un pacchetto destinato a <code>192.168.4.10</code>, deve eseguire nuovamente Dijkstra oppure utilizzare la tabella di inoltro? Motivare la risposta.</p>
+<h3>Esercizio 5 — Guasto e convergenza</h3>
+<p>Si interrompe il collegamento R3–R4, ma R1–R3 continua a funzionare.</p>
+<ol>
+<li>Perché, con le sole rotte statiche, R1 potrebbe continuare a inoltrare verso R3?</li>
+<li>Quali router rilevano direttamente il guasto?</li>
+<li>Come può R1 venire informato del cambiamento attraverso un protocollo Link State?</li>
+<li>Qual è il nuovo percorso a costo minimo da R1 a R4?</li>
+<li>Che cosa si intende per convergenza?</li>
+</ol>
+<h3>Esercizio 6 — Modifica dei costi</h3>
+<p>Consideriamo:</p>
+<ul>
+<li>R1–R3 = 2</li>
+<li>R3–R4 = 2</li>
+<li>R1–R2 = 3</li>
+<li>R2–R4 = 3</li>
+</ul>
+<ol>
+<li>Qual è il costo iniziale dei due percorsi da R1 a R4?</li>
+<li>Se il costo R3–R4 aumenta a 5, quale percorso è preferibile?</li>
+<li>Se il costo R3–R4 aumenta a 8, quale percorso è preferibile?</li>
+<li>Se i due percorsi hanno costo uguale, è obbligatorio utilizzare soltanto uno dei due?</li>
+</ol>
+<details><summary>Soluzioni</summary>
+<p><strong>Esercizio 1.</strong> Attraverso R2 il costo è <code>3 + 4 = 7</code>. Attraverso R3 è <code>2 + 6 = 8</code>. R1 deve preferire R2, secondo la metrica dell'esercizio.</p>
+<p><strong>Esercizio 2.</strong> Le informazioni Link State permettono a R1 di ricostruire i collegamenti della topologia e calcolare i percorsi possibili, senza limitarsi a una distanza complessiva annunciata dai vicini.</p>
+<p><strong>Esercizio 3.</strong> I router possono utilizzare informazioni obsolete e indicarsi reciprocamente come prossimo salto. Split Horizon evita di annunciare al vicino una rotta appresa da quel vicino; Poison Reverse la annuncia invece con una metrica che indica irraggiungibilità. Questi meccanismi aiutano a prevenire alcuni cicli.</p>
+<p><strong>Esercizio 4.</strong> Il router utilizza la tabella di inoltro. Dijkstra serve a calcolare i percorsi, non viene eseguito per ogni pacchetto ricevuto.</p>
+<p><strong>Esercizio 5.</strong> R1 continua a raggiungere R3, quindi una rotta statica potrebbe rimanere utilizzabile dal suo punto di vista. R3 e R4 rilevano il guasto del proprio collegamento. Le informazioni vengono aggiornate e diffuse ai router interessati. Il nuovo percorso è R1 → R2 → R4, con costo 6. La convergenza è la stabilizzazione delle decisioni di routing dopo il cambiamento.</p>
+<p><strong>Esercizio 6.</strong> Inizialmente il percorso via R3 costa 4 e quello via R2 costa 6. Con R3–R4 a costo 5, il percorso via R3 costa 7 e viene preferito R2, che costa 6. Con R3–R4 a costo 8, il percorso via R3 costa 10 e rimane preferibile R2. In caso di parità, alcuni dispositivi possono utilizzare entrambi i percorsi.</p>
+</details>
+<p class="callout">Abbiamo capito quali informazioni i router devono scambiarsi. Ma quali regole e quali messaggi utilizzano concretamente per comunicare?</p>
+<p>La lezione 09 risponde con due protocolli.</p>

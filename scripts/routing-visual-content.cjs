@@ -14,12 +14,6 @@ const lessonPanels = {
     'Scegli R2 o R3 e imposta «Manca la rotta di ritorno». Avanza fino a quando la risposta si ferma a R4. Poi torna a «Rete operativa» per ripristinare la rotta e ripeti il viaggio.') +
     visualPanel('esperimento-visuale', 'static', 'Lo stesso problema nella rete grande',
       'Segui il percorso da A a L e osserva cosa succede quando si rompe il collegamento E–H.'),
-  '07': visualPanel('esperimento-visuale', 'spf', 'Guarda come Dijkstra aggiorna i costi',
-    'Nella rete di dodici router, A cerca il percorso meno costoso verso L. Avanza e osserva quali distanze cambiano. Poi aumenta il costo di E–H e ripeti.'),
-  '08': visualPanel('esperimento-visuale', 'ospf', 'Dal guasto alla nuova rotta',
-    'Segui la notizia del guasto E–H. Quando la mappa è aggiornata, confronta il vecchio percorso con quello nuovo.'),
-  '09': visualPanel('esperimento-visuale', 'rip,spf', 'Confronta i due percorsi',
-    'Segui come la distanza da L si propaga ai vicini. Poi passa a Dijkstra e confronta il percorso di costo minimo con quello di due salti.'),
   '10': visualPanel('esperimento-visuale', 'bgp', 'Cambia la preferenza dell’azienda',
     'Qui ogni nodo è un sistema autonomo. L’azienda è 64512 e vuole raggiungere la rete annunciata da 64540. Prova prima con preferenze uguali, poi dai priorità al fornitore 64520.'),
   '11': visualPanel('esperimento-visuale', 'diagnostic', 'Segui il pacchetto fino al guasto',

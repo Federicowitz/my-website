@@ -23,7 +23,7 @@
 <p>Via R3, PC4 riceve la richiesta ma R4 scarta la risposta. Scrivi la rotta mancante su R4. Se R3 non conoscesse la rete di PC1, dove si fermerebbe ora la risposta? Prova a <a href="06-statico.html#rotta-manuale">ripristinare il ritorno</a>.</p>
 <details><summary>Soluzione 5</summary><p>Su R4 serve 192.168.1.0/24 via R3. Con quella riga, R4 inoltra. Se R3 non ha alcuna rotta utilizzabile per PC1, la risposta si ferma a R3. R3 deve poter passare il pacchetto a R1.</p></details>
 <h3>6. Meno salti o meno costo?</h3>
-<p>Calcola il costo dei percorsi A → C → L e A → B → E → H → K → L. Prevedi cosa cambia portando E–H da 2 a 18. Verifica con <a href="07-dinamico-dijkstra.html#esperimento-visuale">Dijkstra</a> e confronta con <a href="09-rip-eigrp-isis.html#esperimento-visuale">RIP</a>.</p>
+<p>Calcola il costo dei percorsi A → C → L e A → B → E → H → K → L. Prevedi cosa cambia portando E–H da 2 a 18. Verifica con <a href="09-rip-eigrp-isis.html#costi">Dijkstra</a> e confronta con <a href="09-rip-eigrp-isis.html#salti">RIP</a>.</p>
 <details><summary>Soluzione 6</summary><p>I percorsi costano 28 e 10. Aumentando E–H, il secondo costa 26, ma la strada via D, G e J costa 12 ed è migliore. RIP continua a contare i salti e sceglie A → C → L, perché i collegamenti sono ancora disponibili.</p></details>
 <h3>7. Prima funziona, poi smette</h3>
 <p>Dopo un guasto il computer raggiunge A, ma il server non riceve la richiesta. La tabella di A indica ancora B. Che cosa controlli prima di cambiare la rotta? Confronta la tua ipotesi nella <a href="11-diagnostica.html#esperimento-visuale">simulazione diagnostica</a>.</p>

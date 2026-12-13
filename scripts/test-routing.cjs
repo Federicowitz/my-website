@@ -109,12 +109,12 @@ for (const [configuration,prefix,next] of [['missing',null,'R1'],['default','0.0
 assert.equal(V.simulate('prefix',{ip:'10.1.2.34'}).at(-1).rows[1][1],'10.1.2.34/32');
 assert.equal(V.simulate('prefix',{ip:'203.0.113.10'}).at(-1).rows[1][1],'0.0.0.0/0');
 const transition = fs.readFileSync(path.join(folder, '06-5-routing-dinamico.html'), 'utf8');
-assert.equal([...transition.matchAll(/<svg class="network-svg"/g)].length, 4);
+assert.equal([...transition.matchAll(/<svg class="network-svg"/g)].length, 1);
 assert.match(transition, /rel="prev" href="06-statico\.html"/);
 assert.match(transition, /rel="next" href="07-dinamico-dijkstra\.html"/);
 for(const file of fs.readdirSync(folder).filter(f=>/^(0[4-9]|1[0-3])-[a-z].*\.html$/.test(f))) {
  const html=fs.readFileSync(path.join(folder,file),'utf8');
- assert.ok(html.includes('data-routing-visual='),file);
+ assert.ok(/data-(routing-visual|distributed)=/.test(html),file);
  for(const asset of ['routing-core.js','visual-core.js','visual-labs.js'])assert.ok(html.includes(`src="${asset}"`),`${file}: ${asset}`);
 }
 // Exercise the controller's events and render output without requiring a server.
@@ -139,3 +139,61 @@ for(const mode of allModes.split(',')) {
  assert.equal(element('[data-action="prev"]').disabled,true,mode);
 }
 console.log('OK: scelta della rotta predefinita, Dijkstra su 4 e 12 nodi, RIP, guasti, TTL, ritorno, BGP, EIGRP e controlli JS in 13 modalità.');
+
+const { graphs, graphLab } = require('../teaching/materials/routing/graph-lab.js');
+const distributed = require('../teaching/materials/routing/distributed.js');
+for (const [name, expected] of Object.entries({
+  chain: [0,1,2,3], seven: [0,3,2,5,6,8,9], nine: [0,3,2,6,6,8,8,9,11]
+})) {
+  const build = graphLab(name);
+  for (const events of [build('dj'), build('bf'), build('bf',false)]) {
+    assert.deepEqual(Object.values(events.at(-1).d), expected);
+    for (let i=1; i<events.length; i++) {
+      const current = events[i], before = events[i-1];
+      const d = {...before.d}, p = {...before.p};
+      if (current.active !== undefined) {
+        const [u,v,w] = graphs[name].links[current.active];
+        assert.ok(!current.S.includes(v));
+        if (d[u]+w < d[v]) {
+          d[v] = d[u]+w;
+          p[v] = u;
+        }
+        assert.equal(current.checks,before.checks+1);
+      }
+      assert.deepEqual(current.d,d);
+      assert.deepEqual(current.p,p);
+      for (const v of current.S) assert.equal(d[v],expected[v.charCodeAt(0)-65]);
+    }
+  }
+  assert.ok(build('bf').at(-1).checks > build('bf',false).at(-1).checks);
+}
+const four = ['R1','R2','R3','R4'];
+const {network,vectors,follow} = distributed;
+const initial = vectors(network,four,four).at(-1).memory;
+assert.deepEqual(initial.R1.R4,{cost:4,via:'R3'});
+for (const edges of [network.filter(([a])=>a!=='R3'),network.map(([a,b,w])=>[a,b,a==='R3'?5:w])]) {
+  const settled = vectors(edges,four,four,initial).at(-1);
+  assert.ok(settled.stable);
+  assert.deepEqual(settled.memory.R1.R4,{cost:6,via:'R2'});
+  for (const n of four) {
+    const shortest = R.dijkstra(edges,n).at(-1);
+    for (const t of four) assert.equal(settled.memory[n][t].cost,shortest.distances[t]);
+    for (const step of distributed.linkSteps(edges,true)) assert.ok(step(n)[1].includes('<table>'));
+  }
+}
+const names = Object.keys(V.nodes);
+for (const t of names) {
+  const base = vectors(V.edges,names,[t],null,16).at(-1).memory;
+  for (const [a,b] of V.edges) {
+    const es = V.graph(a+'-'+b);
+    const last = vectors(es,names,[t],base,16).at(-1);
+    assert.ok(last.stable);
+    const reference = R.distanceVector(es,t).at(-1).distances;
+    for (const n of names) {
+      const hops = follow(last.memory,n,t);
+      assert.equal(hops.length-1,reference[n]);
+      assert.ok(Number.isFinite(V.cost(hops,es)));
+    }
+  }
+}
+console.log('OK: grafi a 4, 7 e 9 nodi, aggiornamenti intermedi, memorie locali e 20 guasti su 12 router.');

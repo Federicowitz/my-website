@@ -134,7 +134,8 @@
       return [before, detected,
         {failed, visited:[near,far], message:`${near} e ${far} aggiornano gli annunci. La notizia passa da vicino a vicino sui collegamenti ancora attivi.`},
         {failed, current:'A', visited:Object.keys(nodes), message:'A ha ricevuto la notizia. La sua mappa aggiornata esclude il collegamento interrotto.'},
-        {failed, current:'A', message:'A ricalcola con Dijkstra e installa la nuova rotta verso L.',
+        {failed, current:'A', message:'A ricalcola con Dijkstra. La nuova strada proposta è ' + route.join(' → ') + '.'},
+        {failed, current:'A', message:'A installa la nuova rotta verso L.',
           rows:[['Costo precedente',cost(old)],['Costo nuovo',cost(route,fresh)],['Prossimo salto',route[1]]]},
         {failed, path:route, message:`Dopo la convergenza i nuovi pacchetti possono seguire ${route.join(' → ')}. Quelli già scartati non vengono recuperati da OSPF.`}
       ];
