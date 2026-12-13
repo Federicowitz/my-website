@@ -2,29 +2,32 @@
 <p>Per andare a scuola puoi prendere un autobus diretto oppure cambiare in piazza. Disegna casa, piazza e scuola come tre punti. Unisci i punti quando esiste una corsa fra le due fermate. Hai costruito un <strong>grafo</strong>.</p>
 <ul><li>I punti sono i <strong>nodi</strong>. I collegamenti sono gli <strong>archi</strong>.</li>
 <li>In un grafo <strong>orientato</strong> ogni freccia indica un verso consentito, come in una strada a senso unico. In uno <strong>non orientato</strong> ogni arco si percorre in entrambi i versi.</li>
-<li>Il <strong>peso</strong> è il numero associato a un arco. Può misurare minuti fra fermate, chilometri fra città o euro spesi per il viaggio.</li>
+<li>Il <strong>peso</strong> di ogni arco indica quanti minuti servono per andare da una fermata all’altra.</li>
 <li>Un <strong>percorso</strong> segue una sequenza di archi rispettandone il verso. Il punto di partenza è la <strong>sorgente</strong>.</li></ul>
 <h2>2. Il problema del percorso minimo</h2>
 <p>Nel disegno A è casa, B la piazza e C la scuola. Le corse valgono in entrambe le direzioni e i minuti includono le attese.</p>
 <div data-routing-diagram="triangle"></div>
-<table><thead><tr><th>Percorso</th><th>Archi</th><th>Costo totale</th></tr></thead><tbody>
+<table><thead><tr><th>Percorso</th><th>Archi</th><th>Tempo totale</th></tr></thead><tbody>
 <tr><td>A → C</td><td>1</td><td>8 minuti</td></tr>
 <tr><td>A → B → C</td><td>2</td><td>2 + 2 = 4 minuti</td></tr></tbody></table>
-<p>Il peso riguarda un singolo arco. Il costo del percorso è la somma dei pesi. La <strong>distanza minima</strong> da A a C è il più piccolo costo possibile, qui 4. Il viaggio con un cambio è più rapido.</p>
+<p>Il peso di un arco è il tempo di una singola tratta. Il costo del percorso è il tempo totale, che ottieni sommando i pesi. La <strong>distanza minima</strong> da A a C è quindi il tempo del viaggio più rapido, 4 minuti con il cambio in piazza.</p>
 <h2>3. La memoria degli algoritmi</h2>
 <p>Immagina di conoscere prima la corsa diretta e di scoprire poi quella via B. Che cosa scrivi accanto a C?</p>
 <table><thead><tr><th>Momento</th><th>Distanza provvisoria</th><th>Predecessore</th></tr></thead><tbody>
-<tr><td>Prima di cercare</td><td>∞</td><td>—</td></tr><tr><td>Corsa diretta</td><td>8</td><td>A</td></tr><tr><td>Cambio in piazza</td><td>4</td><td>B</td></tr></tbody></table>
-<p>∞ (infinito) indica che ancora non conosciamo una strada. La distanza provvisoria registra il miglior costo scoperto. Il <strong>predecessore</strong> è il nodo immediatamente precedente sulla strada scelta. Entrambi gli algoritmi possono salvarlo. Dijkstra segna anche le distanze <strong>definitive</strong>, che non cambieranno più.</p>
+<tr><td>Prima di cercare</td><td>∞</td><td>—</td></tr><tr><td>Corsa diretta</td><td>8 minuti</td><td>A</td></tr><tr><td>Cambio in piazza</td><td>4 minuti</td><td>B</td></tr></tbody></table>
+<p>∞ (infinito) indica che ancora non conosciamo una strada. La distanza provvisoria registra il tempo più breve trovato finora. Il <strong>predecessore</strong> è il nodo immediatamente precedente sulla strada scelta. Entrambi gli algoritmi possono salvarlo. Dijkstra segna anche le distanze <strong>definitive</strong>, che non cambieranno più.</p>
 <p>Da C risali a B, da B ad A. Inverti l’elenco e ottieni A → B → C. La sorgente ha distanza zero e nessun predecessore.</p>
 <h2>4. Una regola comune di aggiornamento</h2>
-<p>Cambiamo i prezzi. Fino a B spendi 2 €, da B a C altri 3 €. Avevi segnato 10 € per arrivare direttamente a C. Poiché 2 + 3 = 5 è meno di 10, scrivi 5 al posto di 10 e B al posto di A.</p>
+<p>Riprendiamo il momento in cui conosciamo la corsa diretta da casa (A) a scuola (C). In memoria abbiamo segnato 8 minuti per raggiungere C e A come suo predecessore.</p>
+<p>Da casa alla piazza (B) servono 2 minuti. Dalla piazza alla scuola ne servono altri 2. Passando per B impieghiamo quindi <strong>2 + 2 = 4 minuti</strong>.</p>
+<p>Poiché 4 minuti sono meno di 8, l’algoritmo aggiorna la distanza di C <strong>da 8 a 4 minuti</strong> e il suo predecessore <strong>da A a B</strong>. L’ultima tratta del percorso più rapido parte infatti dalla piazza.</p>
 <p>Questo controllo si chiama <strong>rilassamento</strong>. Per un arco da u a v, u è il nodo di partenza e v quello di arrivo. Scriviamo d per la distanza memorizzata, p per il predecessore e w per il peso dell’arco. Le parentesi quadre indicano il nodo di cui leggiamo o scriviamo il dato. La freccia verso sinistra significa «assegna».</p>
 <pre>rilassa(u, v)
   se d[u] + w(u,v) &lt; d[v]
     d[v] ← d[u] + w(u,v)
     p[v] ← u</pre>
-<p>Se il costo è uguale conserviamo il primo percorso trovato. Nei simulatori <code>min</code> indica il più piccolo dei valori elencati.</p>
+<p>Nel nostro esempio <code>u = B</code> e <code>v = C</code>. Poiché <code>d[B] + w(B,C) = 2 + 2 = 4</code> è minore degli 8 minuti registrati per C, scriviamo <code>d[C] ← 4</code> e <code>p[C] ← B</code>.</p>
+<p>Se il tempo è uguale conserviamo il primo percorso trovato. Nei simulatori <code>min</code> indica il più piccolo dei valori elencati.</p>
 <h2>5. Bellman-Ford</h2>
 <p>Scrivi tutti gli archi su un foglio. Leggili in ordine, riutilizzando subito i valori appena corretti. Un giro completo del foglio è una <strong>scansione</strong>. N indica il numero di nodi.</p>
 <pre>inizializza
